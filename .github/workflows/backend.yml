@@ -1,0 +1,18 @@
+name: Backend
+on:
+  push:
+    branches: [GrupoPanitas_AlanHerbas]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore EscuelaPanitas.sln
+      - run: dotnet build EscuelaPanitas.sln --configuration Release --no-restore
+      - run: dotnet test EscuelaPanitas.sln --configuration Release --no-build
