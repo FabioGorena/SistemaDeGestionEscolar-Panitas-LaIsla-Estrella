@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@font-face { font-family:Inter; font-style:normal; font-weight:400; font-display:swap; src:url('../fonts/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family:Inter; font-style:normal; font-weight:500; font-display:swap; src:url('../fonts/inter-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family:Inter; font-style:normal; font-weight:600; font-display:swap; src:url('../fonts/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family:Inter; font-style:normal; font-weight:700; font-display:swap; src:url('../fonts/inter-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family:'JetBrains Mono'; font-style:normal; font-weight:400; font-display:swap; src:url('../fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family:'JetBrains Mono'; font-style:normal; font-weight:500; font-display:swap; src:url('../fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family:'Material Symbols Outlined'; font-style:normal; font-weight:400; font-display:block; src:url('../fonts/material-symbols-outlined.woff2') format('woff2'); }
+@layer components {
+  .panel { @apply bg-surface rounded-md border border-outline-variant overflow-hidden; }
+  .panel-header { @apply px-gutter-lg py-gutter-md border-b border-outline-variant; }
+  .section { @apply p-gutter-lg flex flex-col gap-gutter-md; }
+  .field { @apply w-full rounded-sm border-outline bg-surface text-on-surface font-body text-body-md py-2 px-3 focus:border-secondary focus:ring-secondary; }
+  .field-label { @apply block font-label text-label-md text-on-surface mb-1; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-sm bg-surface border border-outline text-on-surface hover:bg-surface-container-high font-label text-label-md; }
+  .btn-primary { @apply bg-secondary border-secondary text-on-secondary hover:bg-primary hover:border-primary; }
+  .btn-danger { @apply bg-error border-error text-on-error hover:bg-on-error-container; }
+  .actions { @apply px-gutter-lg py-gutter-md bg-surface-container-low border-t border-outline-variant flex flex-wrap items-center justify-end gap-gutter-sm; }
+  .badge { @apply inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm; }
+  .badge-success { @apply bg-success-container text-on-success-container; }
+  .badge-warning { @apply bg-warning-container text-on-warning-container; }
+  .badge-error { @apply bg-error-container text-on-error-container; }
+  .catalog-table { @apply w-full text-left border-collapse text-body-md; }
+  .catalog-table th { @apply px-4 py-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant whitespace-nowrap bg-surface-container-low border-b border-outline-variant; }
+  .catalog-table td { @apply px-4 py-3 border-b border-outline-variant; }
+  .catalog-table tbody tr { @apply hover:bg-surface-container-low; }
+  .text-link { @apply text-secondary hover:underline font-label text-label-md; }
+  .nav-link { @apply flex items-center gap-2.5 px-3 py-2 rounded-sm text-on-primary/85 hover:bg-on-primary/10 font-label text-label-md; }
+  .nav-link[aria-current=page] { @apply bg-secondary text-on-secondary; }
+  .validation-summary-errors { @apply rounded-md bg-error-container text-on-error-container border border-error p-4 text-body-md; }
+  .field-validation-error { @apply text-error text-body-sm block mt-1; }
+  .input-validation-error { @apply border-error; }
+}
+.material-symbols-outlined { font-family:'Material Symbols Outlined'; font-weight:400; font-style:normal; font-size:20px; letter-spacing:normal; text-transform:none; font-feature-settings:'liga'; -webkit-font-smoothing:antialiased; display:inline-block; width:1em; height:1em; line-height:1; overflow:hidden; white-space:nowrap; vertical-align:middle; }
+button:disabled { opacity:.55; cursor:wait; }
+dialog::backdrop { background:rgb(30 58 95 / .45); }
+dialog { width:min(560px,calc(100% - 32px)); max-height:90vh; }
+fieldset:disabled .field { background:#f8fafc; color:#334155; opacity:1; }
+:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
+[hidden] { display:none !important; }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; scroll-behavior:auto !important; } }

@@ -62,6 +62,31 @@ public sealed class AutenticacionPrueba(IOptionsMonitor<AuthenticationSchemeOpti
 
 public sealed class ApiSecurityTests
 {
+    [Theory]
+    [InlineData("/Academico/Materias")]
+    [InlineData("/Academico/Materias/Guardar")]
+    [InlineData("/Academico/Cursos")]
+    [InlineData("/Academico/Cursos/Guardar")]
+    public async Task PantallasRequierenDirector(string path)
+    {
+        await using var app = new AplicacionPrueba();
+        using var anonimo = app.Cliente(null);
+        using var secretario = app.Cliente("Secretario");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await secretario.GetAsync(path)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/Academico/Materias/Guardar")]
+    [InlineData("/Academico/Materias?handler=Desactivar")]
+    [InlineData("/Academico/Cursos/Guardar")]
+    [InlineData("/Academico/Cursos?handler=Baja")]
+    public async Task FormulariosRechazanEscriturasSinAntifalsificacion(string path)
+    {
+        await using var app = new AplicacionPrueba();
+        using var client = app.Cliente();
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync(path, new FormUrlEncodedContent(new Dictionary<string, string> { ["id"] = "1" }))).StatusCode);
+    }
     [Fact]
     public async Task CatalogoRequiereSesion()
     {

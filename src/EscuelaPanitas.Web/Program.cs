@@ -4,7 +4,10 @@ using EscuelaPanitas.Web.Api;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options => options.Conventions.AuthorizeFolder("/Academico", "AdministrarCatalogoAcademico"));
+builder.Services.AddScoped<ConsultaOcupacion>(_ => new ConsultaOcupacion(
+    builder.Configuration.GetConnectionString("GestionEscolar")
+    ?? throw new InvalidOperationException("Configure la conexión a la base de datos.")));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ErroresAcademicosHandler>();
 builder.Services.AddHealthChecks();
@@ -32,6 +35,7 @@ builder.Services.AddAntiforgery(options =>
 
 var app = builder.Build();
 app.UseExceptionHandler();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/health");

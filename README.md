@@ -1,6 +1,6 @@
 # Gestión escolar — catálogo académico
 
-Backend de gestión de materias, cursos y paralelos (CU01 y CU02). Aplicación ASP.NET Core Razor Pages en C# y .NET 10, con endpoints JSON y persistencia sobre SQL Server. Las pantallas se incorporan en una etapa posterior.
+Gestión de materias, cursos y paralelos (CU01 y CU02). Aplicación ASP.NET Core Razor Pages en C# y .NET 10, con pantallas, endpoints JSON y persistencia sobre SQL Server.
 
 ## Abrir y ejecutar
 
@@ -8,7 +8,7 @@ Backend de gestión de materias, cursos y paralelos (CU01 y CU02). Aplicación A
 2. Abrir `EscuelaPanitas.sln`. Seleccionar `EscuelaPanitas.Web` como proyecto de inicio.
 3. Disponer de la base institucional `GestionEscolar3Grupos`. La aplicación consume su esquema existente; no ejecuta migraciones, ni crea o elimina bases al arrancar.
 4. En desarrollo, la conexión predeterminada utiliza LocalDB con autenticación integrada de Windows. Para otra instancia, configurar `ConnectionStrings:GestionEscolar` mediante secretos de usuario o la variable `ConnectionStrings__GestionEscolar`.
-5. Ejecutar el perfil `EscuelaPanitas.Web`. El servicio de proceso está en `https://localhost:7185/health`; no comprueba la disponibilidad de SQL Server. La raíz no tiene una pantalla de inicio.
+5. Ejecutar el perfil `EscuelaPanitas.Web`. La raíz dirige al catálogo de materias. Las pantallas requieren una sesión de Director emitida por el módulo de seguridad. El servicio de proceso está en `https://localhost:7185/health`; no comprueba la disponibilidad de SQL Server.
 
 ```powershell
 dotnet restore EscuelaPanitas.sln
@@ -27,7 +27,31 @@ El certificado HTTPS local se puede preparar con `dotnet dev-certs https --trust
 | `EscuelaPanitas.Web` | Host Razor Pages, endpoints, permisos y respuestas HTTP |
 | `EscuelaPanitas.Academico.Tests` | Validación, seguridad HTTP e integración con SQL Server |
 
-Los servicios se registran con inyección de dependencias. Los futuros PageModel pueden utilizar `CatalogoAcademicoService` directamente; las peticiones de las páginas mantienen la protección antifalsificación de Razor Pages.
+Los servicios se registran con inyección de dependencias. Los PageModel utilizan `CatalogoAcademicoService` directamente y mantienen la protección antifalsificación de Razor Pages. Las reglas de escritura se comparten con la API.
+
+## Pantallas
+
+| Pantalla | Ruta | Operaciones |
+| --- | --- | --- |
+| P49 — Materias | `/Academico/Materias` | Buscar, filtrar por área y estado, consultar y desactivar con confirmación |
+| P50 — Materia | `/Academico/Materias/Guardar` | Registrar materia |
+| P50 — Modificación y detalle | `/Academico/Materias/Guardar/1` | Modificar; añadir `?detalle=true` para consulta |
+| P51 — Cursos y paralelos | `/Academico/Cursos` | Filtrar por gestión, nivel, turno y disponibilidad; dar de baja con confirmación |
+| P52 — Registro | `/Academico/Cursos/Guardar?tipo=curso` | Registrar curso y continuar con sus paralelos |
+| P52 — Paralelo | `/Academico/Cursos/Guardar?tipo=paralelo` | Crear paralelo y consultar horario y paralelos existentes |
+
+La interfaz conserva la distribución, tipografía, paleta y componentes de las pantallas institucionales. Los filtros y formularios funcionan con procesamiento en el servidor; JavaScript incorpora confirmaciones, menú móvil y vista previa del paralelo. No hay datos de demostración en las vistas. Los cupos incluyen inscripciones pendientes y activas de la gestión seleccionada; la regla de baja revisa todas las gestiones. Se muestra como próximo a completar desde el 80 % de ocupación, sin modificar la capacidad ni las reglas de inscripción.
+
+Los registros nuevos nacen activos; la modificación de materias conserva su estado. Se implementan las operaciones de CU01/CU02: registro y modificación de materias, baja lógica de materias, registro de cursos y paralelos y baja de paralelos. El área es opcional, la letra es única por curso y turno y admite un carácter, y los límites de longitud coinciden con SQL Server.
+
+Los estilos compilados se incluyen en el repositorio: Visual Studio no necesita Node para ejecutar. Para modificar estilos, con Node y npm instalados:
+
+```powershell
+npm ci
+npm run build:css
+```
+
+Los archivos fuente están en `Styles/catalogo.css` y `tailwind.config.cjs`. Las fuentes Inter, JetBrains Mono y Material Symbols se incluyen localmente junto con sus licencias en `wwwroot/fonts`. El script de estilos copia esos recursos desde sus paquetes; la interfaz no requiere servicios externos de fuentes o estilos.
 
 ## Esquema y reglas
 
@@ -107,6 +131,17 @@ dotnet test EscuelaPanitas.sln --configuration Release
 
 Se puede seleccionar otra instancia Windows mediante `PANITAS_TEST_SQL_SERVER`. La cuenta necesita permisos para crear y eliminar bases de prueba.
 
-La suite reemplaza el nombre de la base del script por `PanitasTests_` seguido de un identificador aleatorio, crea una base exclusiva, ejecuta el esquema y sus datos, prueba la API y elimina únicamente esa base al finalizar. No utiliza ni sobrescribe `GestionEscolar3Grupos`. El script institucional debe obtenerse del responsable de la BD; no forma parte de este módulo.
+La suite reemplaza el nombre de la base del script por `PanitasTests_` seguido de un identificador aleatorio, crea una base exclusiva, ejecuta el esquema y sus datos, prueba la aplicación y elimina únicamente esa base al finalizar. No utiliza ni sobrescribe `GestionEscolar3Grupos`. El script institucional debe obtenerse del responsable de la BD; no forma parte de este módulo.
+
+Para ejecutar también los flujos en Chromium:
+
+```powershell
+dotnet build EscuelaPanitas.sln --configuration Release
+powershell -File tests/EscuelaPanitas.Academico.Tests/bin/Release/net10.0/playwright.ps1 install chromium
+$env:PANITAS_BROWSER_TESTS = '1'
+dotnet test EscuelaPanitas.sln --configuration Release
+```
+
+Si Microsoft Edge ya está instalado, puede omitirse la instalación de Chromium y establecer `PANITAS_BROWSER_CHANNEL=msedge`. Las pruebas de navegador usan HTTPS, una base temporal y autenticación exclusiva del ensamblado de pruebas. Cubren registro, consulta, edición, duplicados, confirmaciones, bajas, cambio de gestión y navegación móvil. Generan capturas en `artifacts/pantallas` bajo el directorio de ejecución de pruebas. No agregan mecanismos de acceso a la aplicación publicada.
 
 Se verifica registro, consulta, edición y bajas, restricciones y duplicados, conservación de referencias, catálogos, inscripciones que impiden una baja y creación concurrente del mismo código. La autenticación de pruebas se inyecta en el host de pruebas y permite verificar también respuestas 401/403 y protección antifalsificación.

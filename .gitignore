@@ -12,4 +12,10 @@ TestResults/
 **/appsettings.*.local.json
 **/CONTEXTO IA/
 **/CONTEXTO*/
-src/EscuelaPanitas.Web/wwwroot/
+node_modules/
+artifacts/
+# Recursos de la plantilla original que no utiliza el módulo.
+src/EscuelaPanitas.Web/wwwroot/lib/
+src/EscuelaPanitas.Web/wwwroot/css/site.css
+src/EscuelaPanitas.Web/wwwroot/js/site.js
+src/EscuelaPanitas.Web/wwwroot/favicon.ico
