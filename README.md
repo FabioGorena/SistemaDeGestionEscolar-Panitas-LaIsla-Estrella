@@ -248,12 +248,10 @@ La base vive en `GrupoEstrella_Main`. Para publicar, comprueba el avance normal 
 
 | CU | Rama |
 | --- | --- |
-| CU01 | `estrella/cu01-recursos` |
-| CU02 | `estrella/cu02-solicitudes` |
-| CU03 | `estrella/cu03-devoluciones` |
-| CU04 | `estrella/cu04-historial-prestamos` |
-| CU05 | `estrella/cu05-uso-recursos` |
-| CU06 | `estrella/cu06-multas` |
-| CU07 | `estrella/cu07-alertas` |
+| CU01 | `GrupoEstrella_FabioGorena` |
+| CU02 | `GrupoEstrella_DilanaRomero` |
+| CU03, CU06 | `GrupoEstrella_MarianaOlguin` |
+| CU04,CU05,CU07 | `GrupoEstrella_MatiasVillafuerte` |
+
 
 Coordina los cambios a los contratos, al esquema DB-first y a los componentes compartidos antes de tocar esos archivos. Excluye credenciales, datos personales, adjuntos de referencia y archivos de VS, `bin` y `obj` de los commits.
