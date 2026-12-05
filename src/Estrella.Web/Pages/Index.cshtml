@@ -1,0 +1,80 @@
+@page
+@{
+    ViewData["Title"] = "Dashboard administrativo";
+    var bibliotecario = User.IsInRole(RolesEstrella.Bibliotecario);
+}
+<partial name="_Cabecera" model='new Cabecera("Dashboard administrativo", "Accede a los módulos y consultas de la Unidad Educativa Simón Bolívar.")' />
+
+<section class="page-section" aria-labelledby="accesos">
+    <h2 id="accesos">Accesos rápidos</h2>
+    <div class="quick-grid">
+        <a class="card action-card" asp-page="/Estrella/Recursos/Index">
+            <span class="tile-icon"><sge-icon name="inventory_2" /></span>
+            <span><strong>Inventario de recursos</strong><small>Consulta libros, materiales y existencias.</small></span>
+            <sge-icon name="chevron_right" />
+        </a>
+        <a class="card action-card" asp-page="/Estrella/Uso/Index">
+            <span class="tile-icon"><sge-icon name="analytics" /></span>
+            <span><strong>Estadísticas de uso</strong><small>Ingresa a las consultas de utilización.</small></span>
+            <sge-icon name="chevron_right" />
+        </a>
+        @if (bibliotecario)
+        {
+            <a class="card action-card" asp-page="/Estrella/Solicitudes/Index">
+                <span class="tile-icon"><sge-icon name="description" /></span>
+                <span><strong>Gestión de solicitudes</strong><small>Abre la bandeja de atención.</small></span>
+                <sge-icon name="chevron_right" />
+            </a>
+            <a class="card action-card" asp-page="/Estrella/Devoluciones">
+                <span class="tile-icon"><sge-icon name="undo" /></span>
+                <span><strong>Devoluciones</strong><small>Accede al registro de ejemplares.</small></span>
+                <sge-icon name="chevron_right" />
+            </a>
+        }
+        else
+        {
+            <a class="card action-card" asp-page="/Estrella/Historial/General">
+                <span class="tile-icon"><sge-icon name="history" /></span>
+                <span><strong>Historial de préstamos</strong><small>Abre el historial administrativo.</small></span>
+                <sge-icon name="chevron_right" />
+            </a>
+            <a class="card action-card" asp-page="/Estrella/Alertas">
+                <span class="tile-icon"><sge-icon name="notifications" /></span>
+                <span><strong>Control de alertas</strong><small>Consulta la pantalla de avisos operativos.</small></span>
+                <sge-icon name="chevron_right" />
+            </a>
+        }
+    </div>
+</section>
+
+<div class="split-grid page-section">
+    <section class="card section-card">
+        <h2>Inscripciones</h2>
+        <p>Integración pendiente con Panitas.</p>
+        <div class="button-row">
+            <button class="button button-secondary" disabled>Nueva inscripción</button>
+            <button class="button button-secondary" disabled>Estudiantes inscritos</button>
+            <button class="button button-secondary" disabled>Retiros y anulaciones</button>
+        </div>
+    </section>
+    <section class="card section-card">
+        <h2>Utilización de recursos didácticos</h2>
+        <partial name="_Estado" model='PanelEstado.Pendiente("CU05 conectará los indicadores de préstamos y stock.")' />
+    </section>
+</div>
+
+<div class="split-grid page-section">
+    @if (bibliotecario)
+    {
+        <section class="card section-card">
+            <h2>Solicitudes recientes</h2>
+            <p>Consulta de solicitudes pendiente en CU02.</p>
+            <a class="text-link" asp-page="/Estrella/Solicitudes/Index">Ir a solicitudes <sge-icon name="arrow_forward" /></a>
+        </section>
+    }
+    <section class="card section-card">
+        <h2>Próximas devoluciones y avisos</h2>
+        <p>La programación de avisos se integrará en CU07.</p>
+        <a class="text-link" asp-page="/Estrella/Alertas">Ir a alertas <sge-icon name="arrow_forward" /></a>
+    </section>
+</div>

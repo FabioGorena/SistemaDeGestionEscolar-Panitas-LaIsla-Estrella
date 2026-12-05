@@ -1,0 +1,41 @@
+@model BarraSuperior
+@using System.Security.Claims
+@{
+    var estudiante = User.IsInRole(RolesEstrella.Estudiante);
+    var rol = User.FindFirstValue(ClaimTypes.Role);
+}
+<header class="topbar">
+    <div class="topbar-start">
+        <button type="button" class="icon-button menu-toggle" data-abrir-menu aria-label="Abrir menú" aria-controls="menu-movil">
+            <sge-icon name="menu" />
+        </button>
+        <nav class="breadcrumbs" aria-label="Ruta de navegación">
+            @if (Model.Seccion is not null)
+            {
+                <a asp-page="@Navegacion.Inicio(rol)">@Model.Seccion</a>
+                <sge-icon name="chevron_right" />
+            }
+            <span aria-current="page">@Model.Titulo</span>
+        </nav>
+    </div>
+    <div class="topbar-actions">
+        <span class="gestion"><sge-icon name="event" /> @Model.Gestion</span>
+        <a class="icon-button" asp-page="@(estudiante ? "/Estrella/Notificaciones" : "/Estrella/Alertas")"
+           aria-label="@(estudiante ? "Notificaciones" : "Alertas")">
+            <sge-icon name="notifications" />
+        </a>
+        <details class="profile-menu">
+            <summary aria-label="Opciones de perfil">
+                <span class="avatar"><sge-icon name="person" /></span>
+                <span class="profile-name"><strong>@User.Identity?.Name</strong><small>@rol</small></span>
+            </summary>
+            <div class="card profile-panel">
+                <div><strong>@User.Identity?.Name</strong><small>@rol</small><small class="gestion-perfil">@Model.Gestion</small></div>
+                <form method="post" asp-page="/Cuenta/CerrarSesion" data-confirmar="Cerrar sesión"
+                      data-confirmar-detalle="Podrás volver a ingresar con tus credenciales institucionales.">
+                    <button class="button button-secondary" type="submit"><sge-icon name="logout" /> Cerrar sesión</button>
+                </form>
+            </div>
+        </details>
+    </div>
+</header>

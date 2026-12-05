@@ -1,0 +1,30 @@
+@page
+@{
+    ViewData["Title"] = "Gestión de multas y restricciones (CU06)";
+    ViewData["Seccion"] = "Biblioteca";
+    var opera = User.IsInRole(RolesEstrella.Bibliotecario);
+}
+<partial name="_Cabecera" model='new Cabecera("Gestión de multas y restricciones (CU06)", "Reglas de sanción y restricciones aplicadas a personas usuarias de biblioteca.")' />
+<div class="content-with-detail">
+    <section class="card section-card">
+        <h2>Restricciones de préstamo</h2>
+        <fieldset class="form-grid" disabled>
+            <div class="field"><label for="buscar">Buscar persona</label><input id="buscar" type="search" /></div>
+            <div class="field"><label for="estado">Estado</label><select id="estado"><option>Todas</option><option>Vigente</option>
+                <option>Finalizada</option><option>Anulada</option></select></div>
+        </fieldset>
+        <partial name="_Estado" model='PanelEstado.Pendiente("CU06 conectará las restricciones registradas y su vigencia.")' />
+    </section>
+    <section class="card section-card detail-panel">
+        <h2>Detalle de restricción</h2>
+        <p>Mostrará la regla aplicada, la incidencia y su período de vigencia.</p>
+        @if (opera)
+        {
+            <div class="button-row">
+                <button type="button" class="button button-primary" disabled>Crear regla</button>
+                <button type="button" class="button button-secondary" disabled>Aplicar restricción</button>
+                <button type="button" class="button button-secondary" disabled>Finalizar restricción</button>
+            </div>
+        }
+    </section>
+</div>

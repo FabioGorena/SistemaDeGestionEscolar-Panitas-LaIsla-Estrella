@@ -1,0 +1,28 @@
+@model ListadoRecursosModel
+@if (Model.Resultado is { } resultado && (resultado.Total > resultado.TamanoPagina || resultado.PaginaActual > 1))
+{
+    var paginas = (int)Math.Max(1, (resultado.Total + resultado.TamanoPagina - 1L) / resultado.TamanoPagina);
+    var rutas = new Dictionary<string, string?>
+    {
+        ["q"] = Model.Filtro.Q, ["tipo"] = Model.Filtro.Tipo,
+        ["disponibilidad"] = Model.Filtro.Disponibilidad, ["estado"] = Model.Filtro.Estado,
+        ["tamanoPagina"] = resultado.TamanoPagina.ToString()
+    };
+    var anterior = new Dictionary<string, string?>(rutas) { ["pagina"] = Math.Min(resultado.PaginaActual - 1, paginas).ToString() };
+    var siguiente = new Dictionary<string, string?>(rutas) { ["pagina"] = (resultado.PaginaActual + 1L).ToString() };
+    <nav class="pagination" aria-label="Páginas de recursos">
+        @if (resultado.PaginaActual > 1)
+        {
+            <a class="button button-secondary" asp-page="@Model.PaginaLista" asp-all-route-data="anterior" rel="prev">
+                <sge-icon name="chevron_left" /> Anterior
+            </a>
+        }
+        <span class="mono">Página @resultado.PaginaActual de @paginas</span>
+        @if (resultado.PaginaActual < paginas)
+        {
+            <a class="button button-secondary" asp-page="@Model.PaginaLista" asp-all-route-data="siguiente" rel="next">
+                Siguiente <sge-icon name="chevron_right" />
+            </a>
+        }
+    </nav>
+}

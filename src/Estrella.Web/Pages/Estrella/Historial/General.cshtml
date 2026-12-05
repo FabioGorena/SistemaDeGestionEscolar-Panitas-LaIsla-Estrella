@@ -1,0 +1,35 @@
+@page
+@{
+    ViewData["Title"] = "Historial general de préstamos (CU04)";
+    ViewData["Seccion"] = "Biblioteca";
+    var recurso = int.TryParse(Request.Query["idRecurso"], out var idRecurso) && idRecurso > 0 ? idRecurso : (int?)null;
+}
+<partial name="_Cabecera" model='new Cabecera("Historial general de préstamos (CU04)", "Consulta administrativa de préstamos, devoluciones e incidencias.")' />
+@if (recurso is int id)
+{
+    <p class="filter-indicator">
+        <sge-icon name="filter_alt" /> Filtro recibido para el recurso <strong class="mono">@id</strong>
+        <a class="text-link" asp-page="/Estrella/Uso/Detalle" asp-route-idRecurso="@id">Ir al recurso</a>
+    </p>
+}
+<section class="card section-card">
+    <h2>Filtros de historial</h2>
+    <fieldset class="filter-grid" disabled>
+        <div class="field"><label for="buscar">Buscar préstamo o prestatario</label><input id="buscar" type="search" /></div>
+        <div class="field"><label for="desde">Desde</label><input id="desde" type="date" /></div>
+        <div class="field"><label for="hasta">Hasta</label><input id="hasta" type="date" /></div>
+        <div class="field"><label for="rol">Rol</label><select id="rol"><option>Todos</option><option>Estudiante</option></select></div>
+        <div class="field"><label for="estado">Estado</label><select id="estado"><option>Todos</option><option>Vencido</option>
+            <option>Devuelto</option><option>Con incidencia</option></select></div>
+    </fieldset>
+</section>
+<div class="content-with-detail page-section">
+    <section class="card section-card">
+        <h2>Préstamos registrados</h2>
+        <partial name="_Estado" model='PanelEstado.Pendiente("CU04 conectará el listado, los filtros y la paginación.")' />
+    </section>
+    <section class="card section-card detail-panel">
+        <h2>Detalle histórico del préstamo</h2>
+        <p>Fechas previstas y reales, ejemplares, observaciones y restricciones asociadas.</p>
+    </section>
+</div>

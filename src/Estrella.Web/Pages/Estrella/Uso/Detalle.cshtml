@@ -1,0 +1,26 @@
+@page "{idRecurso:int}"
+@model global::Estrella.Web.Pages.Estrella.Uso.DetalleModel
+@{
+    ViewData["Title"] = "Historial de uso de un recurso (CU05)";
+    ViewData["Seccion"] = "Biblioteca";
+}
+<a class="back-link" asp-page="/Estrella/Uso/Index"><sge-icon name="arrow_back" /> Volver a estadísticas</a>
+<partial name="_Cabecera" model='new Cabecera("Historial de uso de un recurso (CU05)", "Ficha del recurso y acceso al historial de préstamos filtrado.")' />
+@if (Model.EstadoConsulta is { } estado)
+{
+    <partial name="_Estado" model="estado" />
+}
+else if (Model.Detalle is { } detalle)
+{
+    <partial name="_FichaRecurso" model="detalle" />
+    <div class="page-section"><partial name="_Estado" model='PanelEstado.Pendiente("CU05 conectará la evolución mensual y la lista de usuarios recientes.")' /></div>
+    <div class="split-grid page-section">
+        <section class="card section-card"><h2>Evolución mensual de utilización</h2><p>Préstamos del recurso agrupados por mes.</p></section>
+        <section class="card section-card">
+            <h2>Últimos usuarios que utilizaron este recurso</h2>
+            <a asp-page="/Estrella/Historial/General" asp-route-idRecurso="@detalle.Recurso.IdRecurso" class="text-link">
+                Abrir historial de préstamos del recurso <sge-icon name="arrow_forward" />
+            </a>
+        </section>
+    </div>
+}

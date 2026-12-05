@@ -1,0 +1,30 @@
+@page "{idPrestamo:int?}"
+@{
+    ViewData["Title"] = "Gestionar devolución (CU03)";
+    ViewData["Seccion"] = "Biblioteca";
+    var referencia = ViewContext.RouteData.Values["idPrestamo"]?.ToString();
+}
+<a class="back-link" asp-page="/Estrella/Prestamos"><sge-icon name="arrow_back" /> Volver a préstamos</a>
+<partial name="_Cabecera" model='new Cabecera("Gestionar devolución (CU03)", "Registro de devoluciones parciales o totales y del estado de cada ejemplar.")' />
+<div class="split-grid">
+    <section class="card section-card">
+        <h2>Información original del préstamo</h2>
+        <fieldset class="form-grid" disabled>
+            <div class="field"><label for="prestamo">Identificador del préstamo</label><input id="prestamo" value="@referencia" /></div>
+            <div class="button-row form-actions"><button class="button button-secondary" type="button" disabled>Buscar préstamo</button></div>
+        </fieldset>
+        <partial name="_Estado" model='PanelEstado.Pendiente("CU03 habilitará la consulta del préstamo y de sus ejemplares pendientes.")' />
+    </section>
+    <section class="card section-card">
+        <h2>Registro de devolución</h2>
+        <fieldset class="stack" disabled>
+            <div class="form-grid">
+                <div class="field"><label for="fecha">Fecha y hora real</label><input id="fecha" type="datetime-local" /></div>
+                <div class="field"><label for="condicion">Resultado del ejemplar</label><select id="condicion">
+                    <option>Bueno</option><option>Dañado</option><option>Perdido</option></select></div>
+            </div>
+            <div class="field"><label for="notas">Observaciones</label><textarea id="notas" rows="3" maxlength="400"></textarea></div>
+            <button type="button" class="button button-primary" disabled>Registrar devolución</button>
+        </fieldset>
+    </section>
+</div>

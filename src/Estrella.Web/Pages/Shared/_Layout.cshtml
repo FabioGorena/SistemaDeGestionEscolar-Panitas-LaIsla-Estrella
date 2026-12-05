@@ -1,0 +1,33 @@
+@{
+    var titulo = ViewData["Title"] as string ?? "Biblioteca y recursos";
+}
+<!doctype html>
+<html lang="es-BO">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@titulo · SGE</title>
+    <link rel="stylesheet" href="~/css/sge.css" asp-append-version="true" />
+    <script src="~/js/sge.js" asp-append-version="true" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <aside class="desktop-sidebar">
+        <partial name="_Sidebar" />
+    </aside>
+    <dialog id="menu-movil" class="mobile-sidebar" aria-label="Navegación">
+        <button class="icon-button close-menu" type="button" data-cerrar-menu aria-label="Cerrar menú">
+            <sge-icon name="close" />
+        </button>
+        <partial name="_Sidebar" />
+    </dialog>
+    <partial name="_Confirmacion" />
+    <div class="app-shell">
+        @await Component.InvokeAsync("Topbar", new { titulo, seccion = ViewData["Seccion"] as string })
+        <main id="contenido" class="page-content" tabindex="-1">
+            @RenderBody()
+        </main>
+    </div>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,75 @@
+@page "{id:int?}"
+@model global::Estrella.Web.Pages.Estrella.Recursos.FormularioModel
+@{
+    ViewData["Title"] = "Registrar y modificar recurso (CU01)";
+    ViewData["Seccion"] = "Biblioteca";
+    var puedeEditar = User.IsInRole(RolesEstrella.Bibliotecario);
+}
+<a class="back-link" asp-page="/Estrella/Recursos/Index"><sge-icon name="arrow_back" /> Volver al inventario</a>
+<partial name="_Cabecera" model='new Cabecera("Registrar y modificar recurso (CU01)", Model.EsAlta
+    ? "Campos previstos para el alta de libros y materiales didácticos."
+    : "Consulta los datos registrados y la disponibilidad del recurso.")' />
+@if (Model.EstadoConsulta is { } estado)
+{
+    <partial name="_Estado" model="estado" />
+}
+else if (Model.Detalle is { } detalle)
+{
+    <partial name="_FichaRecurso" model="detalle" />
+    @if (!detalle.TipoCoherente)
+    {
+        <div class="page-section"><partial name="_Estado" model='PanelEstado.Error("Ficha de recurso incompleta",
+            "El tipo registrado requiere una ficha de libro o material didáctico que coincida con el inventario.")' /></div>
+    }
+    <div class="button-row page-section">
+        <a class="button button-secondary" asp-page="/Estrella/Uso/Detalle" asp-route-idRecurso="@detalle.Recurso.IdRecurso">
+            <sge-icon name="analytics" /> Historial de uso
+        </a>
+        @if (puedeEditar)
+        {
+            <button type="button" class="button button-primary" disabled>Guardar cambios</button>
+            <button type="button" class="button button-secondary" disabled>Dar de baja</button>
+            <button type="button" class="button button-secondary" disabled>Mantener ejemplares</button>
+        }
+    </div>
+    @if (puedeEditar)
+    {
+        <p class="support-note"><sge-icon name="info" /> Edición, baja lógica y cambios de ejemplares pendientes en CU01.</p>
+    }
+}
+else
+{
+    <partial name="_Estado" model='PanelEstado.Pendiente("CU01 habilitará el registro y validará los datos específicos de cada tipo.")' />
+    <fieldset class="stack page-section" disabled>
+        <section class="card section-card">
+            <h2>Información general</h2>
+            <div class="form-grid">
+                <div class="field"><label for="codigo">Código</label><input id="codigo" maxlength="20" /></div>
+                <div class="field"><label for="nombre">Nombre o título</label><input id="nombre" maxlength="150" /></div>
+                <div class="field"><label for="tipo">Tipo</label><select id="tipo"><option>Libro</option><option>Material didáctico</option></select></div>
+                <div class="field"><label for="ubicacion">Ubicación</label><input id="ubicacion" maxlength="100" /></div>
+                <div class="field field-wide"><label for="descripcion">Descripción</label><textarea id="descripcion" maxlength="400" rows="3"></textarea></div>
+            </div>
+        </section>
+        <div class="split-grid">
+            <section class="card section-card">
+                <h2>Datos específicos del libro</h2>
+                <div class="form-grid">
+                    <div class="field"><label for="autor">Autor</label><input id="autor" maxlength="150" /></div>
+                    <div class="field"><label for="isbn">ISBN</label><input id="isbn" maxlength="20" /></div>
+                    <div class="field"><label for="editorial">Editorial</label><input id="editorial" maxlength="100" /></div>
+                    <div class="field"><label for="publicacion">Año de publicación</label><input id="publicacion" type="number" /></div>
+                </div>
+            </section>
+            <section class="card section-card">
+                <h2>Datos específicos del material didáctico</h2>
+                <div class="form-grid">
+                    <div class="field"><label for="materia">Materia</label><select id="materia"><option>Seleccionar materia</option></select></div>
+                    <div class="field"><label for="formato">Formato</label><input id="formato" maxlength="50" /></div>
+                    <div class="field"><label for="nivel">Nivel</label><select id="nivel"><option>Inicial</option><option>Primaria</option><option>Secundaria</option></select></div>
+                </div>
+            </section>
+        </div>
+        <button type="button" class="button button-primary" disabled>Guardar recurso</button>
+    </fieldset>
+}

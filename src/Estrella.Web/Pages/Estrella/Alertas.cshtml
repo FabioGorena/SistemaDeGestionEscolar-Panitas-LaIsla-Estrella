@@ -1,0 +1,27 @@
+@page
+@{
+    ViewData["Title"] = "Control administrativo de alertas (CU07)";
+    ViewData["Seccion"] = "Biblioteca";
+    var opera = User.IsInRole(RolesEstrella.Bibliotecario);
+}
+<partial name="_Cabecera" model='new Cabecera("Control administrativo de alertas (CU07)", "Seguimiento de avisos, intentos de envío y reenvíos fallidos.")' />
+<div class="content-with-detail">
+    <section class="card section-card">
+        <h2>Registro de avisos</h2>
+        <fieldset class="form-grid" disabled>
+            <div class="field"><label for="estado">Estado</label><select id="estado"><option>Todos</option><option>Pendiente</option>
+                <option>Enviada</option><option>Fallida</option><option>Leída</option></select></div>
+            <div class="field"><label for="canal">Canal</label><select id="canal"><option>Todos</option><option>Sistema</option>
+                <option>Correo</option><option>WhatsApp</option><option>SMS</option></select></div>
+        </fieldset>
+        <partial name="_Estado" model='PanelEstado.Pendiente("CU07 conectará el listado y el estado real del canal de envío.")' />
+    </section>
+    <section class="card section-card detail-panel">
+        <h2>Detalle del envío</h2>
+        <p>Mostrará la referencia, el canal y los intentos registrados.</p>
+        @if (opera)
+        {
+            <button type="button" class="button button-primary" disabled>Reenviar alerta fallida</button>
+        }
+    </section>
+</div>

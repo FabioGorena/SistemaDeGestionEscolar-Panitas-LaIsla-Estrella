@@ -1,0 +1,8 @@
+@model PanelEstado
+<div class="state-panel state-@Model.Variante" role="@(Model.Variante == "error" ? "alert" : null)">
+    <span class="state-icon"><sge-icon name="@Model.Icono" /></span>
+    <div>
+        <strong>@Model.Titulo</strong>
+        <p>@Model.Descripcion</p>
+    </div>
+</div>

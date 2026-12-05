@@ -1,0 +1,61 @@
+@page "/Estrella/Catalogo"
+@model global::Estrella.Web.Pages.Estrella.Catalogo.IndexModel
+@{
+    var titulo = Model.VerSolicitudes ? "Mis solicitudes" : "Catálogo de recursos disponibles";
+    ViewData["Title"] = titulo;
+}
+<partial name="_Cabecera" model='new Cabecera(titulo, Model.VerSolicitudes
+    ? "Espacio personal para consultar tus solicitudes de préstamo."
+    : "Explora los libros y materiales didácticos de la biblioteca y consulta sus existencias.")' />
+<nav class="tabs" aria-label="Catálogo y solicitudes">
+    <a asp-page="/Estrella/Catalogo/Index" aria-current="@(!Model.VerSolicitudes ? "page" : null)">Catálogo</a>
+    <a asp-page="/Estrella/Catalogo/Index" asp-route-vista="solicitudes" aria-current="@(Model.VerSolicitudes ? "page" : null)">Mis solicitudes</a>
+</nav>
+@if (Model.VerSolicitudes)
+{
+    <partial name="_Estado" model='PanelEstado.Pendiente("CU02 conectará el estado de tus solicitudes con tu sesión.")' />
+}
+else
+{
+    <partial name="_FiltroRecursos" model="Model" />
+    @if (Model.EstadoConsulta is { } estado)
+    {
+        <div class="page-section"><partial name="_Estado" model="estado" /></div>
+    }
+    @if (Model.Resultado is { Items.Count: > 0 } lista)
+    {
+        <p class="results-label">@lista.Total @(lista.Total == 1 ? "recurso encontrado" : "recursos encontrados")</p>
+        <div class="catalog-grid">
+            @foreach (var recurso in lista.Items)
+            {
+                <article class="card catalog-card">
+                    <div class="catalog-top">
+                        <span class="tile-icon"><sge-icon name='@(recurso.Tipo == "Libro" ? "library_books" : "inventory_2")' /></span>
+                        <partial name="_EstadoVisual" model="SgeUi.Stock(recurso.CantidadDisponible)" />
+                    </div>
+                    <div>
+                        <p class="catalog-type">@SgeUi.Etiqueta(recurso.Tipo) · <span class="mono">@recurso.Codigo</span></p>
+                        <h2>@recurso.Nombre</h2>
+                        @if ((recurso.Autor ?? recurso.Materia) is { } referencia)
+                        {
+                            <p>@referencia</p>
+                        }
+                    </div>
+                    <dl class="catalog-stock">
+                        <div><dt>Disponibles</dt><dd class="mono">@recurso.CantidadDisponible</dd></div>
+                        <div><dt>Total</dt><dd class="mono">@recurso.CantidadTotal</dd></div>
+                    </dl>
+                    <details class="resource-disclosure">
+                        <summary>Ver información</summary>
+                        <p>@(recurso.Descripcion ?? "Sin descripción registrada.")</p>
+                        <p><sge-icon name="location_on" /> @(recurso.Ubicacion ?? "Ubicación sin registrar")</p>
+                    </details>
+                    <a class="button button-secondary" asp-page="/Estrella/Solicitudes/Nueva" asp-route-idRecurso="@recurso.IdRecurso"
+                       aria-label="Abrir formulario para @recurso.Nombre">Abrir formulario <sge-icon name="arrow_forward" /></a>
+                </article>
+            }
+        </div>
+    }
+    <partial name="_Paginacion" model="Model" />
+    <p class="support-note"><sge-icon name="info" /> El envío de solicitudes se habilitará en CU02.</p>
+}

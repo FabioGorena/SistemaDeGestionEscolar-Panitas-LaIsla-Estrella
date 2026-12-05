@@ -1,0 +1,17 @@
+@page
+@{
+    ViewData["Title"] = "Centro de notificaciones (CU07)";
+}
+<partial name="_Cabecera" model='new Cabecera("Centro de notificaciones (CU07)", "Avisos personales de devoluciones, vencimientos y restricciones de biblioteca.")' />
+<section class="card section-card">
+    <div class="page-titlebar">
+        <nav class="tabs" aria-label="Filtros de notificaciones">
+            <button type="button" disabled>Todas</button><button type="button" disabled>No leídas</button>
+        </nav>
+        <button type="button" class="button button-secondary" disabled>Marcar todas como leídas</button>
+    </div>
+    <partial name="_Estado" model='PanelEstado.Pendiente("CU07 habilitará el listado personal, el contador y el marcado individual o masivo.")' />
+    <a class="text-link" asp-page="/Estrella/Historial/Personal" asp-fragment="detalle-prestamo">
+        Ir al detalle en mis préstamos <sge-icon name="arrow_forward" />
+    </a>
+</section>

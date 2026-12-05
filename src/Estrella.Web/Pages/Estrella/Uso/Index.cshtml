@@ -1,0 +1,23 @@
+@page "/Estrella/Uso"
+@{
+    ViewData["Title"] = "Estadísticas de utilización de recursos (CU05)";
+    ViewData["Seccion"] = "Biblioteca";
+}
+<div class="page-titlebar">
+    <partial name="_Cabecera" model='new Cabecera("Estadísticas de utilización de recursos (CU05)", "Análisis de préstamos y existencias para orientar la adquisición y reposición.")' />
+    <a class="button button-secondary" asp-page="/Estrella/Recursos/Index">Elegir recurso en el inventario <sge-icon name="arrow_forward" /></a>
+</div>
+<section class="card section-card">
+    <h2>Período de utilización</h2>
+    <fieldset class="form-grid" disabled>
+        <div class="field"><label for="desde">Desde</label><input id="desde" type="date" /></div>
+        <div class="field"><label for="hasta">Hasta</label><input id="hasta" type="date" /></div>
+        <div class="button-row form-actions"><button type="button" class="button button-primary" disabled>Aplicar período</button></div>
+    </fieldset>
+    <partial name="_Estado" model='PanelEstado.Pendiente("CU05 conectará el período, los indicadores y las métricas de utilización.")' />
+</section>
+<div class="split-grid page-section">
+    <section class="card section-card"><h2>Recursos de mayor y menor uso</h2><p>Clasificación de recursos por préstamos en el período.</p></section>
+    <section class="card section-card"><h2>Distribución por tipo y solicitante</h2><p>Distribución de préstamos por recurso y prestatario.</p></section>
+    <section class="card section-card"><h2>Recursos con disponibilidad reducida</h2><p>Seguimiento de existencias para reposición.</p></section>
+</div>

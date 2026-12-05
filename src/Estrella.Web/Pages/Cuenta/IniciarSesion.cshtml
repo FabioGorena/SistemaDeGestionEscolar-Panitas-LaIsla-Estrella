@@ -1,0 +1,44 @@
+@page
+@model global::Estrella.Web.Pages.Cuenta.IniciarSesionModel
+@{
+    Layout = "_LayoutCuenta";
+    ViewData["Title"] = "Iniciar sesión";
+}
+<section class="card account-card" aria-labelledby="titulo">
+    <header class="account-heading">
+        <span class="brand-icon brand-icon-large"><sge-icon name="school" /></span>
+        <p class="institution">Unidad Educativa Simón Bolívar · Bolivia</p>
+        <h1 id="titulo">Sistema de Gestión Escolar — SGE</h1>
+        <p>Ingresa con tus credenciales institucionales para acceder a los módulos del colegio.</p>
+    </header>
+    <form method="post" class="stack" data-carga>
+        <input asp-for="ReturnUrl" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="field">
+            <label asp-for="Datos.UsuarioOCorreo"></label>
+            <div class="control-icon">
+                <sge-icon name="person" />
+                <input asp-for="Datos.UsuarioOCorreo" required maxlength="120" autocomplete="username"
+                       autocapitalize="none" spellcheck="false" aria-describedby="error-usuario" />
+            </div>
+            <span id="error-usuario" asp-validation-for="Datos.UsuarioOCorreo" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Datos.Contrasena"></label>
+            <div class="control-icon password-control">
+                <sge-icon name="lock" />
+                <input asp-for="Datos.Contrasena" required maxlength="256" autocomplete="current-password"
+                       aria-describedby="error-contrasena" />
+                <button type="button" class="icon-button password-toggle" data-password-toggle
+                        aria-controls="Datos_Contrasena" aria-pressed="false" aria-label="Mostrar contraseña">
+                    <sge-icon name="visibility" />
+                </button>
+            </div>
+            <span id="error-contrasena" asp-validation-for="Datos.Contrasena" class="field-error"></span>
+        </div>
+        <label class="check-field"><input asp-for="Datos.MantenerSesion" /> @Html.DisplayNameFor(m => m.Datos.MantenerSesion)</label>
+        <button class="button button-primary" type="submit">Iniciar sesión</button>
+        <span class="loading-note" data-estado-carga hidden role="status">Verificando credenciales…</span>
+    </form>
+    <footer class="account-card-footer">Soporte técnico · Secretaría Académica</footer>
+</section>

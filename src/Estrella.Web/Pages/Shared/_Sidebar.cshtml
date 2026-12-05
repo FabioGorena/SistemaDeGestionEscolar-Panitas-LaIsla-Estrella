@@ -1,0 +1,68 @@
+@using System.Security.Claims
+@{
+    var rol = User.FindFirstValue(ClaimTypes.Role);
+    var personal = User.IsInRole(RolesEstrella.Estudiante);
+    var bibliotecario = User.IsInRole(RolesEstrella.Bibliotecario);
+    var actual = Context.Request.RouteValues["page"]?.ToString() ?? "";
+    var misSolicitudes = actual == "/Estrella/Catalogo/Index" && Context.Request.Query["vista"] == "solicitudes";
+    var enlaces = new List<(string Pagina, string Texto, string Icono)>();
+    if (personal)
+    {
+        enlaces.AddRange([
+            ("/Estrella/Catalogo/Index", "Catálogo", "library_books"),
+            ("/Estrella/Historial/Personal", "Mis préstamos", "history"),
+            ("/Estrella/Notificaciones", "Notificaciones", "notifications")
+        ]);
+    }
+    else
+    {
+        enlaces.Add(("/Estrella/Recursos/Index", "Inventario de recursos", "inventory_2"));
+        if (bibliotecario)
+        {
+            enlaces.AddRange([
+                ("/Estrella/Solicitudes/Index", "Solicitudes", "description"),
+                ("/Estrella/Prestamos", "Préstamos", "swap_horiz"),
+                ("/Estrella/Devoluciones", "Devoluciones", "undo")
+            ]);
+        }
+
+        enlaces.AddRange([
+            ("/Estrella/Historial/General", "Historial de préstamos", "history"),
+            ("/Estrella/Uso/Index", "Estadísticas de uso", "analytics"),
+            ("/Estrella/Multas", "Multas y restricciones", "block"),
+            ("/Estrella/Alertas", "Control de alertas", "notifications")
+        ]);
+    }
+}
+<div class="side-content">
+    <a class="brand" asp-page="@Navegacion.Inicio(rol)">
+        <span class="brand-icon"><sge-icon name="school" /></span>
+        <span><strong>SGE</strong><small>U. E. Simón Bolívar</small></span>
+    </a>
+    <nav class="side-nav" aria-label="Menú principal">
+        @if (!personal)
+        {
+            <p class="nav-label">General</p>
+            <a class="nav-link" asp-page="/Index" aria-current="@(actual == "/Index" ? "page" : null)">
+                <sge-icon name="dashboard" /> Dashboard
+            </a>
+        }
+        <p class="nav-label">Biblioteca y recursos</p>
+        @foreach (var enlace in enlaces)
+        {
+            var activo = (actual == enlace.Pagina && !misSolicitudes)
+                || (enlace.Pagina == "/Estrella/Recursos/Index" && actual == "/Estrella/Recursos/Formulario")
+                || (enlace.Pagina == "/Estrella/Uso/Index" && actual == "/Estrella/Uso/Detalle");
+            <a class="nav-link" asp-page="@enlace.Pagina" aria-current="@(activo ? "page" : null)">
+                <sge-icon name="@enlace.Icono" /> @enlace.Texto
+            </a>
+            @if (personal && enlace.Pagina == "/Estrella/Catalogo/Index")
+            {
+                <a class="nav-link" asp-page="@enlace.Pagina" asp-route-vista="solicitudes" aria-current="@(misSolicitudes ? "page" : null)">
+                    <sge-icon name="description" /> Mis solicitudes
+                </a>
+            }
+        }
+    </nav>
+    <div class="side-footer"><sge-icon name="school" /> Unidad Educativa Simón Bolívar</div>
+</div>

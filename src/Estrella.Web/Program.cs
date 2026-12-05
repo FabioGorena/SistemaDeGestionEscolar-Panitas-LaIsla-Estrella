@@ -1,0 +1,81 @@
+using System.Globalization;
+using Estrella.Application.Acceso;
+using Estrella.Application.Recursos;
+using Estrella.Infrastructure;
+using Estrella.Web.Seguridad;
+using Estrella.Web.ViewModels;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+
+var esComando = args.FirstOrDefault() == ComandoCuentas.Opcion;
+var builder = WebApplication.CreateBuilder(esComando ? [] : args);
+
+var cultura = CultureInfo.GetCultureInfo("es-BO");
+CultureInfo.DefaultThreadCurrentCulture = cultura;
+CultureInfo.DefaultThreadCurrentUICulture = cultura;
+
+builder.Services.AgregarDatosEscolares(builder.Configuration.GetConnectionString("GestionEscolar"));
+builder.Services.AddScoped<ConsultaRecursos>();
+builder.Services.AddScoped<AccesoEstrella>();
+builder.Services.AddScoped<IPasswordHasher<IdentidadEstrella>, PasswordHasher<IdentidadEstrella>>();
+builder.Services.AddScoped<IHashContrasenas, HashContrasenas>();
+builder.Services.AddScoped<SesionCookie>();
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.Cookie.Name = "__Host-Estrella.Sesion";
+    options.Cookie.Path = "/";
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.LoginPath = "/Cuenta/IniciarSesion";
+    options.AccessDeniedPath = "/Cuenta/AccesoDenegado";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.EventsType = typeof(SesionCookie);
+});
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var politica in new[] { Politicas.Administracion, Politicas.Biblioteca, Politicas.Portal })
+        options.AddPolicy(politica, policy => policy.RequireRole(Navegacion.Roles(politica)));
+});
+
+builder.Services.AddRazorPages(options =>
+{
+    foreach (var pantalla in Navegacion.Pantallas)
+        options.Conventions.AuthorizePage(pantalla.Pagina, pantalla.Politica);
+    options.Conventions.AuthorizePage("/Cuenta/CerrarSesion");
+});
+builder.Services.AddControllers(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<RespuestaError>();
+
+var app = builder.Build();
+if (esComando)
+{
+    Environment.ExitCode = await ComandoCuentas.EjecutarAsync(app.Services, args);
+    return;
+}
+
+app.UseExceptionHandler();
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseStatusCodePages(async estado =>
+{
+    var contexto = estado.HttpContext;
+    if (contexto.Request.Path.StartsWithSegments("/api"))
+        await Results.Problem(statusCode: contexto.Response.StatusCode).ExecuteAsync(contexto);
+});
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapRazorPages();
+app.MapControllers();
+app.Run();

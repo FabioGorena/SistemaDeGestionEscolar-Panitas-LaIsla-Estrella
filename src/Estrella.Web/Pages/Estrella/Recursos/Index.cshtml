@@ -1,0 +1,69 @@
+@page "/Estrella/Recursos"
+@model global::Estrella.Web.Pages.Estrella.Recursos.IndexModel
+@{
+    ViewData["Title"] = "Gestión de recursos (CU01)";
+    ViewData["Seccion"] = "Biblioteca";
+    var puedeEditar = User.IsInRole(RolesEstrella.Bibliotecario);
+}
+<div class="page-titlebar">
+    <partial name="_Cabecera" model='new Cabecera("Gestión de recursos (CU01)", "Inventario de libros, material didáctico y existencias por recurso.")' />
+    @if (puedeEditar)
+    {
+        <a class="button button-primary" asp-page="/Estrella/Recursos/Formulario"><sge-icon name="edit" /> Abrir formulario de alta</a>
+    }
+</div>
+<partial name="_FiltroRecursos" model="Model" />
+<section class="card page-section" aria-labelledby="inventario">
+    <header class="card-heading">
+        <div>
+            <h2 id="inventario">Inventario de recursos</h2>
+            @if (Model.Resultado is { } resultado)
+            {
+                <p>@resultado.Total @(resultado.Total == 1 ? "recurso encontrado" : "recursos encontrados")</p>
+            }
+        </div>
+    </header>
+    @if (Model.EstadoConsulta is { } estado)
+    {
+        <div class="card-body"><partial name="_Estado" model="estado" /></div>
+    }
+    @if (Model.Resultado is { Items.Count: > 0 } lista)
+    {
+        <p class="table-hint">Desliza la tabla para ver más columnas.</p>
+        <div class="table-scroll" role="region" tabindex="0" aria-label="Tabla de inventario">
+            <table>
+                <thead><tr>
+                    <th scope="col">Código</th><th scope="col">Nombre</th><th scope="col">Tipo</th><th scope="col">Ubicación</th>
+                    <th scope="col">Estado</th><th scope="col">Disponibles</th><th scope="col">Total</th><th scope="col">Acciones</th>
+                </tr></thead>
+                <tbody>
+                @foreach (var recurso in lista.Items)
+                {
+                    <tr>
+                        <td class="mono">@recurso.Codigo</td>
+                        <th scope="row">
+                            <a asp-page="/Estrella/Recursos/Formulario" asp-route-id="@recurso.IdRecurso" class="row-title">@recurso.Nombre</a>
+                            @if (recurso.Autor is { } autor)
+                            {
+                                <small>@autor</small>
+                            }
+                        </th>
+                        <td>@SgeUi.Etiqueta(recurso.Tipo)</td>
+                        <td>@(recurso.Ubicacion ?? "Sin dato")</td>
+                        <td><partial name="_EstadoVisual" model="SgeUi.EstadoRecurso(recurso.Estado)" /></td>
+                        <td class="mono">@recurso.CantidadDisponible</td>
+                        <td class="mono">@recurso.CantidadTotal</td>
+                        <td><a class="text-link" asp-page="/Estrella/Recursos/Formulario" asp-route-id="@recurso.IdRecurso"
+                               aria-label="Ver detalle de @recurso.Nombre">Ver detalle</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <partial name="_Paginacion" model="Model" />
+</section>
+@if (puedeEditar)
+{
+    <p class="support-note"><sge-icon name="info" /> Alta, cambios de estado y mantenimiento de ejemplares pendientes en CU01.</p>
+}

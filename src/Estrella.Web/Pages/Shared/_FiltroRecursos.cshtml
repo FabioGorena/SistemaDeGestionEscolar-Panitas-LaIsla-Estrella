@@ -1,0 +1,54 @@
+@model ListadoRecursosModel
+<form class="card filters" method="get" asp-page="@Model.PaginaLista" data-carga>
+    <div class="filter-grid resource-filters @(Model.EsCatalogo ? "catalog-filters" : "inventory-filters")">
+        <div class="field">
+            <label for="q">Buscar recurso</label>
+            <div class="control-icon">
+                <sge-icon name="search" />
+                <input id="q" name="q" type="search" value="@Model.Filtro.Q" maxlength="150"
+                       placeholder="Código, nombre, autor o ubicación" />
+            </div>
+        </div>
+        <div class="field">
+            <label for="tipo">Tipo de recurso</label>
+            <select id="tipo" name="tipo">
+                <option value="">Todos los tipos</option>
+                @foreach (var tipo in ValoresRecurso.Tipos)
+                {
+                    <option value="@tipo" selected="@(Model.Filtro.Tipo == tipo)">@SgeUi.Etiqueta(tipo)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="disponibilidad">Disponibilidad</label>
+            <select id="disponibilidad" name="disponibilidad">
+                <option value="">Todas</option>
+                <option value="ConStock" selected="@(Model.Filtro.Disponibilidad == ValoresRecurso.ConStock)">Con existencias</option>
+                <option value="SinStock" selected="@(Model.Filtro.Disponibilidad == ValoresRecurso.SinStock)">Sin existencias</option>
+            </select>
+        </div>
+        @if (!Model.EsCatalogo)
+        {
+            <div class="field">
+                <label for="estado">Estado del recurso</label>
+                <select id="estado" name="estado">
+                    <option value="">Todos los estados</option>
+                    @foreach (var estado in ValoresRecurso.Estados)
+                    {
+                        <option value="@estado" selected="@(Model.Filtro.Estado == estado)">@SgeUi.Etiqueta(estado)</option>
+                    }
+                </select>
+            </div>
+        }
+    </div>
+    @if (Model.Filtro.TamanoPagina is >= 1 and <= 50)
+    {
+        <input type="hidden" name="tamanoPagina" value="@Model.Filtro.TamanoPagina" />
+    }
+    <div class="button-row">
+        <button type="submit" class="button button-primary"><sge-icon name="filter_alt" /> Aplicar filtros</button>
+        <a asp-page="@Model.PaginaLista" class="button button-secondary">Limpiar</a>
+        <span class="loading-note" data-estado-carga hidden role="status">Consultando recursos…</span>
+    </div>
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+</form>

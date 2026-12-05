@@ -1,0 +1,33 @@
+@page "{idRecurso:int}"
+@model global::Estrella.Web.Pages.Estrella.Solicitudes.NuevaModel
+@{
+    ViewData["Title"] = "Solicitar recurso (CU02)";
+}
+<a class="back-link" asp-page="/Estrella/Catalogo/Index"><sge-icon name="arrow_back" /> Volver al catálogo</a>
+<partial name="_Cabecera" model='new Cabecera("Solicitar recurso (CU02)", "Consulta el recurso y revisa los datos previstos para solicitar un préstamo.")' />
+@if (Model.EstadoConsulta is { } estado)
+{
+    <partial name="_Estado" model="estado" />
+}
+else if (Model.Detalle is { } detalle)
+{
+    <div class="split-grid">
+        <partial name="_FichaRecurso" model="detalle" />
+        <section class="card section-card">
+            <h2>Detalle de la solicitud</h2>
+            <partial name="_Estado" model='PanelEstado.Pendiente("CU02 habilitará el envío tras validar las fechas, las restricciones y el stock.")' />
+            <fieldset class="stack" disabled>
+                <div class="form-grid">
+                    <div class="field"><label for="cantidad">Cantidad solicitada</label><input id="cantidad" type="number" min="1" /></div>
+                    <div class="field"><label for="tipo">Tipo de préstamo</label><select id="tipo">
+                        <option value="">Seleccionar tipo</option><option value="Sala">Sala</option>
+                        <option value="Aula">Aula</option><option value="Domicilio">Domicilio</option>
+                    </select></div>
+                    <div class="field"><label for="inicio">Inicio de uso</label><input id="inicio" type="datetime-local" /></div>
+                    <div class="field"><label for="fin">Fin solicitado</label><input id="fin" type="datetime-local" /></div>
+                </div>
+                <button class="button button-primary" type="button" disabled>Enviar solicitud</button>
+            </fieldset>
+        </section>
+    </div>
+}

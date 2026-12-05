@@ -1,0 +1,19 @@
+@page
+@using System.Security.Claims
+@{
+    Layout = "_LayoutCuenta";
+    ViewData["Title"] = "Acceso restringido";
+    Response.StatusCode = StatusCodes.Status403Forbidden;
+}
+<section class="card account-card stack">
+    <h1>Acceso restringido</h1>
+    <p>Tu rol no tiene permiso para abrir esta pantalla.</p>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="button button-primary" asp-page="@Navegacion.Inicio(User.FindFirstValue(ClaimTypes.Role))">Volver al inicio</a>
+    }
+    else
+    {
+        <a class="button button-primary" asp-page="/Cuenta/IniciarSesion">Iniciar sesión</a>
+    }
+</section>

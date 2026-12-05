@@ -1,0 +1,29 @@
+@model RecursoDetalle
+<section class="card section-card">
+    <div class="resource-heading">
+        <span class="tile-icon"><sge-icon name='@(Model.Recurso.Tipo == "Libro" ? "library_books" : "inventory_2")' /></span>
+        <div><p class="catalog-type">@SgeUi.Etiqueta(Model.Recurso.Tipo) · <span class="mono">@Model.Recurso.Codigo</span></p>
+            <h2>@Model.Recurso.Nombre</h2></div>
+        <partial name="_EstadoVisual" model="SgeUi.EstadoRecurso(Model.Recurso.Estado)" />
+    </div>
+    <p>@(Model.Recurso.Descripcion ?? "Sin descripción registrada.")</p>
+    <dl class="detail-grid">
+        <div><dt>Ubicación</dt><dd>@(Model.Recurso.Ubicacion ?? "Sin dato")</dd></div>
+        <div><dt>Fecha de registro</dt><dd class="mono">@Model.FechaRegistro.ToString("dd/MM/yyyy")</dd></div>
+        <div><dt>Ejemplares disponibles</dt><dd class="mono">@Model.Recurso.CantidadDisponible</dd></div>
+        <div><dt>Total de ejemplares</dt><dd class="mono">@Model.Recurso.CantidadTotal</dd></div>
+        @if (Model.Recurso.Tipo == "Libro")
+        {
+            <div><dt>Autor</dt><dd>@(Model.Recurso.Autor ?? "Sin dato")</dd></div>
+            <div><dt>ISBN</dt><dd class="mono">@(Model.Isbn ?? "Sin dato")</dd></div>
+            <div><dt>Editorial</dt><dd>@(Model.Editorial ?? "Sin dato")</dd></div>
+            <div><dt>Año de publicación</dt><dd class="mono">@(Model.AnioPublicacion?.ToString() ?? "Sin dato")</dd></div>
+        }
+        else if (Model.Recurso.Tipo == "MaterialDidactico")
+        {
+            <div><dt>Materia</dt><dd>@(Model.Recurso.Materia ?? "Sin dato")</dd></div>
+            <div><dt>Formato</dt><dd>@(Model.Formato ?? "Sin dato")</dd></div>
+            <div><dt>Nivel</dt><dd>@(Model.Nivel ?? "Sin dato")</dd></div>
+        }
+    </dl>
+</section>

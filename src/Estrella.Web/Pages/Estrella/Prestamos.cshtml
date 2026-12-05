@@ -1,0 +1,25 @@
+@page
+@{
+    ViewData["Title"] = "Gestión de préstamos";
+    ViewData["Seccion"] = "Biblioteca";
+}
+<div class="page-titlebar">
+    <partial name="_Cabecera" model='new Cabecera("Gestión de préstamos", "Consulta operativa de préstamos, fechas previstas y ejemplares entregados.")' />
+    <a class="button button-secondary" asp-page="/Estrella/Devoluciones">Ir a devoluciones <sge-icon name="arrow_forward" /></a>
+</div>
+<div class="content-with-detail">
+    <section class="card section-card">
+        <h2>Préstamos registrados</h2>
+        <fieldset class="form-grid" disabled>
+            <div class="field"><label for="busqueda">Buscar préstamo</label><input id="busqueda" type="search" /></div>
+            <div class="field"><label for="estado">Estado</label><select id="estado"><option>Todos</option><option>Prestado</option>
+                <option>Devuelto parcialmente</option><option>Devuelto</option><option>Vencido</option></select></div>
+        </fieldset>
+        <partial name="_Estado" model='PanelEstado.Pendiente("CU02 conectará este listado y el enlace a devoluciones por préstamo.")' />
+    </section>
+    <section class="card section-card">
+        <h2>Detalle del préstamo</h2>
+        <p>Ejemplares, prestatario y fecha prevista estarán disponibles en CU02.</p>
+        <button type="button" class="button button-secondary" disabled>Ver ejemplares</button>
+    </section>
+</div>

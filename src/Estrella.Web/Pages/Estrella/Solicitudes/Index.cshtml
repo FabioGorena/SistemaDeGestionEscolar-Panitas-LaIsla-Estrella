@@ -1,0 +1,29 @@
+@page "/Estrella/Solicitudes"
+@{
+    ViewData["Title"] = "Gestión de solicitudes (CU02)";
+    ViewData["Seccion"] = "Biblioteca";
+}
+<div class="page-titlebar">
+    <partial name="_Cabecera" model='new Cabecera("Gestión de solicitudes (CU02)", "Bandeja de solicitudes, aprobación y coordinación de la entrega de ejemplares.")' />
+    <a class="button button-secondary" asp-page="/Estrella/Prestamos">Ir a préstamos <sge-icon name="arrow_forward" /></a>
+</div>
+<div class="content-with-detail">
+    <section class="card section-card">
+        <h2>Bandeja de solicitudes</h2>
+        <div class="tabs" aria-label="Estados de solicitud">
+            <button type="button" disabled>Pendientes</button>
+            <button type="button" disabled>Aprobadas</button>
+            <button type="button" disabled>Rechazadas</button>
+        </div>
+        <partial name="_Estado" model='PanelEstado.Pendiente("CU02 conectará la búsqueda y las bandejas con las solicitudes registradas.")' />
+    </section>
+    <section class="card section-card detail-panel">
+        <h2>Detalle de solicitud</h2>
+        <p>Al integrar CU02 podrás revisar el recurso, el solicitante, el intervalo de uso y la respuesta.</p>
+        <div class="button-row">
+            <button type="button" class="button button-primary" disabled>Aprobar</button>
+            <button type="button" class="button button-secondary" disabled>Rechazar</button>
+            <button type="button" class="button button-secondary" disabled>Registrar entrega</button>
+        </div>
+    </section>
+</div>
