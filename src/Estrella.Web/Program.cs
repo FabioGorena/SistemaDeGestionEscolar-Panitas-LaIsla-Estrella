@@ -1,6 +1,10 @@
 using System.Globalization;
 using Estrella.Application.Acceso;
+using Estrella.Application.Alertas;
+using Estrella.Application.Gestion;
+using Estrella.Application.Prestamos;
 using Estrella.Application.Recursos;
+using Estrella.Application.Uso;
 using Estrella.Infrastructure;
 using Estrella.Web.Seguridad;
 using Estrella.Web.ViewModels;
@@ -16,7 +20,21 @@ CultureInfo.DefaultThreadCurrentCulture = cultura;
 CultureInfo.DefaultThreadCurrentUICulture = cultura;
 
 builder.Services.AgregarDatosEscolares(builder.Configuration.GetConnectionString("GestionEscolar"));
+var uso = builder.Configuration.GetSection("Estrella:Uso").Get<OpcionesUso>() ?? new OpcionesUso();
+var alertas = builder.Configuration.GetSection("Estrella:Alertas").Get<OpcionesAlertas>() ?? new OpcionesAlertas();
+if (uso.UmbralStock < 0)
+    throw new InvalidOperationException("Estrella:Uso:UmbralStock debe ser no negativo.");
+if (alertas.DiasPreaviso is < 0 or > 365)
+    throw new InvalidOperationException("Estrella:Alertas:DiasPreaviso debe estar entre 0 y 365.");
+
+builder.Services.AddSingleton(uso);
+builder.Services.AddSingleton(alertas);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<RelojEscolar>();
 builder.Services.AddScoped<ConsultaRecursos>();
+builder.Services.AddScoped<ConsultaHistorial>();
+builder.Services.AddScoped<ConsultaUso>();
+builder.Services.AddScoped<ControlAlertas>();
 builder.Services.AddScoped<AccesoEstrella>();
 builder.Services.AddScoped<IPasswordHasher<IdentidadEstrella>, PasswordHasher<IdentidadEstrella>>();
 builder.Services.AddScoped<IHashContrasenas, HashContrasenas>();

@@ -1,6 +1,6 @@
 # Grupo Estrella · Sistema de Gestión Escolar
 
-Base de gestión de libros y recursos didácticos de la Unidad Educativa Simón Bolívar. Incluye inicio y cierre de sesión con SQL Server, inventario, catálogo, cuatro consultas JSON y la navegación de P01 a P16. Las pantallas de los demás flujos identifican las operaciones pendientes y mantienen sus controles deshabilitados.
+Base de gestión de libros y recursos didácticos de la Unidad Educativa Simón Bolívar. Incluye inicio y cierre de sesión con SQL Server, inventario, catálogo y navegación de P01 a P16. Los CU04, CU05 y CU07 incorporan historial de préstamos, estadísticas de uso y alertas. Las operaciones pendientes de otros CU se indican en la matriz de pantallas.
 
 ## Abrir y ejecutar
 
@@ -34,13 +34,13 @@ sqlcmd -S '(localdb)\MSSQLLocalDB' -E -C -b -d GestionEscolar3Grupos -Q "SELECT 
 - `Estrella.Infrastructure` consulta SQL Server mediante `GestionEscolarContext`. `Datos/Entidades` y `Datos/GestionEscolarContext.cs` son la salida de ingeniería inversa. `GestionEscolarContext.Esquema.cs` fija `dbo`. Los adaptadores y las proyecciones tienen sus propios archivos.
 - `Estrella.Web` registra la infraestructura, Razor Pages y los controladores con `ApiController`. P03, P05 y las consultas JSON comparten `ConsultaRecursos`.
 
-En LocalDB se contrastaron 21 tablas (columnas, nulabilidad, longitudes, valores predeterminados, claves, índices únicos y restricciones) y las dos definiciones de vistas con el DDL adjunto. Coincidieron los elementos del modelo seleccionado. Las tablas y vistas de Estrella materializan las especializaciones de `Recurso` mediante FK y PK compartidas, con libros y materiales en tablas propias. Se incluye `AreaAcademica` para conservar la relación de `Materia` y `GestionAcademica` para la cabecera. `Docente`, `Periodo`, `Curso`, `Paralelo` e `Inscripcion` se incorporarán cuando un CU necesite esas relaciones. La vista de disponibilidad cuenta como total todos los ejemplares salvo `Baja` y como disponibles los que están en `Disponible`. Los estados `Perdido` y `Danado` siguen contando en el total. La interfaz traduce las etiquetas y conserva los valores SQL en los DTO.
+En la base inicial se contrastaron 21 tablas en LocalDB (columnas, nulabilidad, longitudes, valores predeterminados, claves, índices únicos y restricciones) y las dos definiciones de vistas con el DDL adjunto. Coincidieron los elementos del modelo seleccionado. Las tablas y vistas de Estrella materializan las especializaciones de `Recurso` mediante FK y PK compartidas, con libros y materiales en tablas propias. Se incluye `AreaAcademica` para conservar la relación de `Materia` y `GestionAcademica` para la cabecera. CU05 incorpora `Inscripcion`, `Paralelo` y `Curso` por ingeniería inversa para buscar el curso correspondiente a la fecha del préstamo. `Docente`, `Periodo` y `Turno` quedan para los flujos que necesiten consultar esas tablas. La vista de disponibilidad cuenta como total todos los ejemplares salvo `Baja` y como disponibles los que están en `Disponible`. Los estados `Perdido` y `Danado` siguen contando en el total. La interfaz traduce las etiquetas y conserva los valores SQL en los DTO.
 
-`vw_HistorialPrestamos` y `vw_RecursoDisponibilidad` se mapean como vistas sin clave. `HistorialPrestamosSql.PorRecurso()` proyecta una fila por préstamo y recurso. `cantidad` cuenta detalles de préstamo, `cantidadProcesada` cuenta detalles de devolución vinculados al mismo préstamo, y `cantidadRecibida` descuenta los detalles con resultado `Perdido`. CU04 y CU05 podrán componer sus consultas de lectura a partir de esta proyección. Las restricciones CHECK se verifican en el servidor SQL.
+`vw_HistorialPrestamos` y `vw_RecursoDisponibilidad` se mapean como vistas sin clave. `HistorialPrestamosSql.PorRecurso()` proyecta una fila por préstamo y recurso. `cantidad` cuenta detalles de préstamo, `cantidadProcesada` cuenta detalles de devolución vinculados al mismo préstamo, y `cantidadRecibida` descuenta los detalles con resultado `Perdido`. CU04 reutiliza esta proyección y CU05 agrega directamente sobre la vista de historial. Las restricciones CHECK se verifican en el servidor SQL.
 
 ### Regenerar el modelo en otra copia de trabajo
 
-Ejecuta el siguiente bloque en un checkout separado de la rama base con la misma configuración local. `--force` actualiza los archivos generados de esa copia. Revisa el diff de `Datos/GestionEscolarContext.cs` y `Datos/Entidades` antes de trasladar los cambios. [Ingeniería inversa en EF Core](https://learn.microsoft.com/ef/core/managing-schemas/scaffolding/).
+Ejecuta el siguiente bloque en una copia separada de la rama que contiene el modelo ampliado, con la misma configuración local. `--force` actualiza los archivos generados de esa copia. Revisa el diff de `Datos/GestionEscolarContext.cs` y `Datos/Entidades` antes de trasladar los cambios. [Ingeniería inversa en EF Core](https://learn.microsoft.com/ef/core/managing-schemas/scaffolding/).
 
 ```powershell
 # Instalar solo cuando falte esta versión de la herramienta
@@ -51,7 +51,8 @@ $objetos = @(
   'Recurso','Libro','MaterialDidactico','Ejemplar','Solicitud','Prestamo',
   'DetallePrestamo','Devolucion','DetalleDevolucion','Multa','Restriccion',
   'Persona','Usuario','Rol','Estudiante','Personal','Materia','AreaAcademica',
-  'Notificacion','Auditoria','GestionAcademica','vw_RecursoDisponibilidad','vw_HistorialPrestamos'
+  'Notificacion','Auditoria','GestionAcademica','Inscripcion','Paralelo','Curso',
+  'vw_RecursoDisponibilidad','vw_HistorialPrestamos'
 )
 $tablas = foreach ($objeto in $objetos) { '--table'; "dbo.$objeto" }
 dotnet ef dbcontext scaffold 'Name=ConnectionStrings:GestionEscolar' Microsoft.EntityFrameworkCore.SqlServer `
@@ -104,15 +105,15 @@ Para probar P01, abre una ventana privada por rol, inicia sesión, verifica el d
 | P07 · Gestión de solicitudes (CU02) | Susan Dilana Romero Valdez | `/Estrella/Solicitudes` | B · Bandejas y operaciones pendientes. Enlace a P08 |
 | P08 · Gestión de préstamos | Susan Dilana Romero Valdez | `/Estrella/Prestamos` | B · Consultas pendientes. Enlace a P09 |
 | P09 · Gestionar devolución (CU03) | Constanza Mariana Olgin Flores | `/Estrella/Devoluciones/{idPrestamo?}` | B · Consulta operativa y registro pendientes |
-| P10 · Historial personal de préstamos (CU04) | Matias Andres Villafuerte Ruiz | `/Estrella/Historial/Personal` | E · Si se recibe `idPrestamo`, verifica que el préstamo sea propio. Listado y detalle pendientes |
-| P11 · Historial general de préstamos (CU04) | Matias Andres Villafuerte Ruiz | `/Estrella/Historial/General` | D/B · Recibe el filtro desde P13. Consulta pendiente |
-| P12 · Estadísticas de utilización de recursos (CU05) | Matias Andres Villafuerte Ruiz | `/Estrella/Uso` | D/B · Panel de estadísticas pendiente. El inventario enlaza a P13 |
-| P13 · Historial de uso de un recurso (CU05) | Matias Andres Villafuerte Ruiz | `/Estrella/Uso/Detalle/{idRecurso}` | D/B · Ficha SQL y enlace a P11. Métricas pendientes |
+| P10 · Historial personal de préstamos (CU04) | Matias Andres Villafuerte Ruiz | `/Estrella/Historial/Personal` | E · Indicadores, filtros, paginación y detalle propios en SQL |
+| P11 · Historial general de préstamos (CU04) | Matias Andres Villafuerte Ruiz | `/Estrella/Historial/General` | D/B · Búsqueda, filtros, paginación y detalle en SQL. Recibe recurso y fechas desde P13 |
+| P12 · Estadísticas de utilización de recursos (CU05) | Matias Andres Villafuerte Ruiz | `/Estrella/Uso` | D/B · Indicadores, clasificaciones, distribuciones y existencias bajas en SQL |
+| P13 · Historial de uso de un recurso (CU05) | Matias Andres Villafuerte Ruiz | `/Estrella/Uso/Detalle/{idRecurso}` | D/B · Ficha, evolución mensual, usuarios recientes y enlace filtrado a P11 |
 | P14 · Gestión de multas y restricciones (CU06) | Constanza Mariana Olgin Flores | `/Estrella/Multas` | D/B · Lectura pendiente. Las futuras operaciones corresponden a B |
-| P15 · Centro de notificaciones (CU07) | Matias Andres Villafuerte Ruiz | `/Estrella/Notificaciones` | E · Enlace al panel de detalle de P10. Avisos y acciones pendientes |
-| P16 · Control administrativo de alertas (CU07) | Matias Andres Villafuerte Ruiz | `/Estrella/Alertas` | D/B · Consulta pendiente. Los reenvíos corresponden a B |
+| P15 · Centro de notificaciones (CU07) | Matias Andres Villafuerte Ruiz | `/Estrella/Notificaciones` | E · Avisos entregados, filtros, contador y marcado. Enlace a P10 por préstamo propio |
+| P16 · Control administrativo de alertas (CU07) | Matias Andres Villafuerte Ruiz | `/Estrella/Alertas` | D/B · Indicadores y consulta en SQL. B · Generación y reenvío por Sistema |
 
-Usa `Pages/Shared/_Layout.cshtml`, `_Sidebar`, `_Topbar` y `_LayoutCuenta` para las nuevas vistas. `_Cabecera`, `_FichaRecurso`, `_FiltroRecursos`, `_Paginacion`, `_Estado`, `_EstadoVisual` y el Tag Helper `sge-icon` reúnen los patrones de Stitch. Las clases de `wwwroot/css/sge.css` cubren botones, campos, pestañas, tablas, tarjetas y paneles. La barra lateral pasa a un diálogo móvil con control por teclado. El partial `_Confirmacion` se usa en el cierre de sesión y recibe las etiquetas del formulario por atributos `data-confirmar` y `data-confirmar-detalle`. El perfil ofrece cierre de sesión y la cabecera muestra la gestión en curso si su intervalo está vigente. Los avisos y contadores se conectarán en CU07. Las fuentes Inter, JetBrains Mono y Material Symbols se sirven desde el repositorio con sus licencias. [Material Symbols](https://developers.google.com/fonts/docs/material_symbols).
+Usa `Pages/Shared/_Layout.cshtml`, `_Sidebar`, `_Topbar` y `_LayoutCuenta` para las nuevas vistas. `_Cabecera`, `_FichaRecurso`, `_FiltroRecursos`, `_Paginacion`, `_Estado`, `_EstadoVisual` y el Tag Helper `sge-icon` reúnen los patrones de Stitch. Las clases de `wwwroot/css/sge.css` cubren botones, campos, pestañas, tablas, tarjetas y paneles. La barra lateral pasa a un diálogo móvil con control por teclado. El partial `_Confirmacion` se usa en el cierre de sesión y recibe las etiquetas del formulario por atributos `data-confirmar` y `data-confirmar-detalle`. El perfil ofrece cierre de sesión y la cabecera muestra la gestión en curso si su intervalo está vigente. El contador de la cabecera de Estudiante consulta los mismos avisos sin leer que P15. Las fuentes Inter, JetBrains Mono y Material Symbols se sirven desde el repositorio con sus licencias. [Material Symbols](https://developers.google.com/fonts/docs/material_symbols).
 
 ## Contratos HTTP
 
@@ -182,26 +183,39 @@ Ejemplo `{"idPrestamo":2,"fechaDevolucion":"2026-12-07T11:30:00","observaciones"
 
 ### CU04 · Consultar historial de préstamos · Matias Andres Villafuerte Ruiz
 
-`ControlPrestamo` en el UML.
+`ControlPrestamo` en el UML. P10 y P11 usan `ConsultaHistorial` y el mismo servicio que la API. Los listados devuelven `items`, `pagina`, `tamanoPagina`, `total` e `indicadores`.
 
-| Método y ruta | Rol | Estado y éxito |
+| Método y ruta | Rol | Respuesta |
 | --- | --- | --- |
-| `GET /historial/prestamos/mio` | E | Planificado · 200, listado propio por estado y fechas |
-| `GET /historial/prestamos` | D/B | Planificado · 200, listado por búsqueda, estado, rango, recurso y rol |
-| `GET /historial/prestamos/{id}` | D/B y E propietario | Planificado · 200, detalle con relaciones verificadas |
+| `GET /historial/prestamos/mio` | E | Disponible · 200, historial propio |
+| `GET /historial/prestamos` | D/B | Disponible · 200, historial administrativo |
+| `GET /historial/prestamos/{id}` | D/B y E propietario | Disponible · 200, detalle con relaciones verificadas |
 
-Obtén `idPersona` de la sesión y compara con `Prestamo.idPersonaPrestatario` en el listado propio y en cada detalle solicitado por Estudiante. Usa `vw_HistorialPrestamos` para paginar por préstamo y recurso y cuenta `idPrestamo` distintos en indicadores de operaciones. Ejemplo de fila `{"idPrestamo":1,"idRecurso":3,"estado":"Devuelto","cantidad":2,"cantidadProcesada":2,"cantidadRecibida":2}`. El detalle agrega las fechas previstas y reales, los ejemplares, observaciones, devoluciones y restricciones con vínculo verificable. Una referencia ausente se muestra como «Sin dato». Deriva «Activo» de un préstamo abierto y «Con incidencia» de sus incidencias reales. Para atraso vigente comprueba la fecha prevista y los detalles aún abiertos.
+Los listados aceptan `desde`, `hasta`, `estado`, `pagina` y `tamanoPagina`. El historial general acepta también `q` (ID, código calculado `PRE-000001`, prestatario, nombre o código de recurso), `rol` (nombre actual en `Rol` o `Sin dato`) e `idRecurso`. Las fechas filtran `fechaPrestamo`. El fin incluye el día seleccionado. El orden es fecha e ID de préstamo descendentes e ID del recurso ascendente. P10 aplica el `idPersona` autenticado a todas sus consultas. El detalle de un préstamo inexistente o ajeno devuelve `404` para Estudiante.
+
+El listado usa `vw_HistorialPrestamos` mediante `HistorialPrestamosSql.PorRecurso()`. Una operación con varios recursos aporta una fila por recurso. Un préstamo sin recursos se muestra con «Sin dato». Los indicadores cuentan préstamos distintos en los filtros actuales de persona, búsqueda, rol, recurso y fechas antes de aplicar el estado.
+
+- `Activo` abarca préstamos con unidades pendientes y dentro del plazo. Incluye devoluciones parciales vigentes. `DevueltoParcial` filtra préstamos con unidades procesadas y pendientes, aunque ya hayan vencido.
+- `Devuelto` requiere al menos un ejemplar y que todos hayan sido procesados. `Vencido` requiere que haya pasado la fecha prevista y queden unidades pendientes.
+- `ConIncidencia` incluye atraso vigente, procesamiento posterior a la fecha prevista, daño (`Danado`) o pérdida (`Perdido`). Las devoluciones se comprueban contra la cabecera del mismo préstamo y sus detalles. Las restricciones requieren, además, la misma persona y un vínculo a un detalle de devolución verificable.
+
+El detalle entrega la cabecera, recursos y ejemplares, fechas previstas y reales, devoluciones, observaciones y restricciones vinculadas. `cantidadProcesada` cuenta todos los detalles de devolución válidos y `cantidadRecibida` excluye `Perdido`. P10 acepta `?idPrestamo={id}#detalle-prestamo` desde los enlaces de P15.
 
 ### CU05 · Consultar historial de uso de recursos · Matias Andres Villafuerte Ruiz
 
-`ControlUsoRecurso` en el UML.
+`ControlUsoRecurso` en el UML. P12 y P13 usan `ConsultaUso` y las vistas `vw_HistorialPrestamos` y `vw_RecursoDisponibilidad`.
 
-| Método y ruta | Rol | Estado y éxito |
+| Método y ruta | Rol | Respuesta |
 | --- | --- | --- |
-| `GET /uso/resumen` | D/B | Planificado · 200, indicadores, clasificaciones y stock bajo |
-| `GET /uso/recursos/{idRecurso}` | D/B | Planificado · 200, ficha, evolución y usuarios recientes |
+| `GET /uso/resumen` | D/B | Disponible · 200, indicadores, clasificaciones, distribuciones y existencias bajas |
+| `GET /uso/recursos/{idRecurso}` | D/B | Disponible · 200, ficha, evolución mensual y usuarios recientes |
 
-Aplica `desde` y `hasta` sobre `fechaPrestamo`. El resumen podrá devolver `{"prestamosDistintos":1,"prestamosPorRecurso":1,"unidadesPrestadas":2,"recursosBajoStock":[]}`. Las operaciones cuentan préstamos distintos. La clasificación por recurso cuenta pares préstamo/recurso. Las unidades suman `cantidad`. Incluye recursos sin uso en la clasificación inferior mediante la vista de disponibilidad y un vínculo opcional al agregado del período. Para el stock bajo usa `cantidadDisponible <= umbralStock`. El umbral será un entero no negativo acordado con el equipo antes de habilitar la métrica. Por rol o curso, valida las relaciones de la gestión del préstamo y muestra «Sin dato» si falta el vínculo. P13 transmite `idRecurso` a P11.
+El período se aplica a `fechaPrestamo` desde las 00:00 del inicio hasta las 00:00 del día siguiente al fin. Sin fechas se usa el año en curso hasta hoy. Al indicar solo el fin se usa el 1 de enero del mismo año. Al indicar solo el inicio se usa el 31 de diciembre de ese año. Las fechas se interpretan como hora civil de `America/La_Paz`, acorde a los valores `datetime2(0)` del esquema.
+
+- **Préstamos distintos** cuenta IDs de préstamo únicos. **Préstamos por recurso** cuenta pares préstamo/recurso. **Unidades prestadas** suma el número de ejemplares de los pares. Las distribuciones informan pares y unidades, con el tipo de recurso y el rol actual que vincula `Usuario` con `Rol` cuando existe.
+- Las clasificaciones toman recursos vigentes del inventario y las ordenan por pares, luego nombre e ID. Se muestran hasta ocho por clasificación. La de mayor uso requiere al menos un préstamo y la de menor uso incluye cero. Los recursos `Baja` quedan fuera de las clasificaciones y de existencias bajas. Sus préstamos previos siguen contándose en el período histórico.
+- El stock bajo usa `cantidadDisponible <= umbralStock`. La configuración `Estrella:Uso:UmbralStock` parte de 2 y puede sustituirse en P12 o en la consulta por cualquier entero no negativo. `pagina` y `tamanoPagina` controlan la tabla de stock bajo en P12 y los usos recientes en P13.
+- P13 completa con cero los meses sin actividad. Muestra el curso cuando hay una única inscripción activa anterior o simultánea al préstamo en una gestión que abarca esa fecha. El curso y paralelo se obtienen de sus relaciones SQL. Un curso sin respaldo se muestra como «Sin dato». El esquema conserva el rol actual y el rol histórico se muestra como «Sin dato». El enlace a P11 conserva el ID de recurso y las fechas efectivas.
 
 ### CU06 · Gestión de Multas · Constanza Mariana Olgin Flores
 
@@ -221,19 +235,32 @@ Regla `{"nombre":"Retraso en devolución","causa":"Retraso","tipoRestriccion":"S
 
 ### CU07 · Control de alertas · Matias Andres Villafuerte Ruiz
 
-`ControlAlerta` y `Notificacion` en el UML.
+`ControlAlerta` y `Notificacion` en el UML. P15, P16, el contador de Estudiante y la API comparten `ControlAlertas`.
 
-| Método y ruta | Rol | Estado y éxito |
+| Método y ruta | Rol | Respuesta |
 | --- | --- | --- |
-| `GET /notificaciones/mias` | E | Planificado · 200, listado propio y contador de no leídas |
-| `PATCH /notificaciones/{id}/leida` | E destinatario | Planificado · 204 |
-| `POST /notificaciones/mias/marcar-leidas` | E | Planificado · 200, cantidad marcada |
-| `GET /alertas` | D/B | Planificado · 200, listado por estado, canal, tipo y fechas |
-| `POST /alertas/{id}/reenviar` | B | Planificado · 200, estado e intentos resultantes |
+| `GET /notificaciones/mias` | E | Disponible · 200, lista paginada y total de avisos sin leer |
+| `PATCH /notificaciones/{id}/leida` | E destinatario | Disponible · 204, idempotente |
+| `POST /notificaciones/mias/marcar-leidas` | E | Disponible · 200 con `{"cantidadMarcada":2}` |
+| `GET /alertas` | D/B | Disponible · 200, lista paginada e indicadores de estado |
+| `POST /alertas/{id}/reenviar` | B | Disponible para Sistema · 200 con estado, intentos y fecha de envío |
 
-Ejemplo de DTO `{"idNotificacion":12,"tipo":"AlertaDevolucion","canal":"Sistema","estado":"Enviada","intentos":1,"fechaEnvio":"2026-12-04T09:00:00","entidadReferencia":"Prestamo","idReferencia":2}`. La semilla usa la pareja `AlertaDevolucion` y `Prestamo`. Acuerda las parejas tipo/referencia adicionales para vencimiento y restricción antes de incluirlas en consultas. Restringe el centro a `idPersonaDestino` del usuario, al conjunto de avisos de Estrella y a las referencias autorizadas. Un enlace de préstamo apunta a P10 con `idPrestamo` tras validar la referencia. Marca como leídas las enviadas visibles del destinatario, sin cambiar los estados operativos `Pendiente` y `Fallida`. Para marcar todas, el ámbito puede representarse con `{"soloNoLeidas":true}` y responder `{"cantidadMarcada":2}`.
+P15 acepta `noLeidas=true`. P16 acepta `estado`, `canal`, `tipo`, `desde` y `hasta` sobre la fecha de creación. Ambos aceptan paginación y ordenan de forma descendente por fecha e ID. P15 usa la fecha de entrega cuando existe. P16 muestra la última fecha de envío que guarda el esquema. El usuario de sesión y la referencia verificable delimitan los avisos visibles. P15 muestra los entregados (`Enviada`, `Leida`) y marca únicamente `Enviada`. Repetir el marcado individual devuelve `204`. Un ID fuera del ámbito devuelve `404`. El marcado masivo no necesita cuerpo JSON. Envía el token antiforgery de la página en `X-CSRF-TOKEN` junto con las cookies de sesión y antiforgery.
 
-Para generar avisos de préstamo de forma idempotente, usa la identidad lógica préstamo/destinatario/tipo dentro de una transacción con aislamiento que impida inserciones duplicadas en reintentos. Una futura restricción única requiere coordinación de esquema. El reenvío debe reclamar de manera exclusiva una fila `Fallida` y comprobar su estado antes de enviar. Registra estado, intentos y fecha según el resultado real. Los proveedores externos y la ejecución programada se integrarán de forma explícita en una fase posterior.
+| `tipo` | `entidadReferencia` | Evento |
+| --- | --- | --- |
+| `AlertaDevolucion` | `Prestamo` | Aviso existente preservado |
+| `AlertaProximaDevolucion` | `Prestamo` | Devolución dentro del umbral de preaviso |
+| `AlertaVencimiento` | `Prestamo` | Plazo vencido con ejemplares pendientes |
+| `AlertaRestriccion` | `Restriccion` | Restricción vigente |
+
+El `idReferencia` debe existir en su entidad y pertenecer al mismo destinatario. Una restricción enlaza P10 cuando su detalle de devolución permite verificar ese préstamo y propietario. La generación usa el reloj escolar en `America/La_Paz`. El preaviso `Estrella:Alertas:DiasPreaviso` parte de 3 y admite 0 a 365 días.
+
+Para generar, entra a P16 como Bibliotecario y usa **Generar avisos**. Puedes indicar un ID de préstamo o dejarlo vacío para procesar todos los préstamos elegibles. En **Aviso de restricción** introduce el ID de una restricción existente, en estado `Vigente` y dentro de su intervalo, y usa **Generar aviso**. Este punto de entrada publica el aviso desde CU07 cuando CU06 ya registró la restricción. Ambos formularios validan antiforgery.
+
+La generación en Sistema confirma la publicación en el centro de avisos con la fila `Enviada`, la fecha y un intento. La transacción comprueba la identidad destinatario/tipo/entidad/ID bajo un bloqueo de aplicación en SQL Server. Los avisos `AlertaDevolucion` existentes cubren el aviso nuevo equivalente según si su creación fue anterior o posterior al vencimiento. El reenvío de Sistema solo cambia una fila si todavía está `Fallida`, incrementa el intento y registra la fecha al publicar. Si otra solicitud ya la procesó, la segunda devuelve `409`. [Bloqueos de aplicación de SQL Server](https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-getapplock-transact-sql).
+
+Correo, WhatsApp y SMS requieren proveedores con resultado de entrega comprobable. Mientras estén sin configurar, el reenvío devuelve `409` y conserva los intentos, la fecha y el estado. La ejecución programada y la conexión automática con CU06 quedan como integraciones posteriores.
 
 ## Verificación de la base
 
@@ -242,16 +269,23 @@ Para generar avisos de préstamo de forma idempotente, usa la identidad lógica 
 - En LocalDB se comprobaron los tres vínculos a persona, perfil y rol, y se repitió el comando de alta. Se verificaron los cuatro GET, el stock real, los filtros, la paginación, los resultados vacíos y la proyección de cantidades históricas.
 - Se comprobó el rechazo de contraseñas incorrectas, usuarios desconocidos y una cuenta con `HASH_SIMULADO`. Los casos de cuenta inactiva o bloqueada, persona inactiva, perfil faltante, rol no habilitado y correo ambiguo se probaron con datos aislados. Un perfil de verificación con la conexión deshabilitada devolvió `503`.
 
+### Verificación de CU04, CU05 y CU07
+
+- La restauración y la compilación de `GrupoEstrella.sln` finalizaron con cero advertencias y errores. Se inició la aplicación con HTTPS y se probaron las seis pantallas en escritorio y móvil (1440 × 900 y 390 × 844), además de los siete GET de estos CU. Se usaron los tres roles de prueba y la base `GestionEscolar3Grupos` en solo lectura. La cuenta de Estudiante mostró los estados vacíos en P10 y P15.
+- En una base aislada de LocalDB se comprobó la propiedad de los préstamos y avisos, el enlace de P13 a P11 con recurso y fechas, y el enlace de P15 al detalle propio de P10. Los datos de prueba incluyeron un préstamo con varios recursos, una devolución parcial con pérdida, un recurso sin uso y un recurso en `Baja` con historial.
+- La misma base aislada permitió comprobar el marcado individual y masivo por API y desde P15, el reintento de marcado, el contador de la barra superior, el aislamiento de avisos ajenos y de otros módulos, el rechazo de reenvío por Director y el reenvío indisponible de canales sin proveedor. La generación repetida y concurrente guardó un aviso por evento. Dos reenvíos internos concurrentes dieron un `200` y un `409`, con un solo incremento de intentos.
+- Se verificaron las respuestas `401`, `403`, `404` y `409`, la validación de filtros, la protección antiforgery y la respuesta JSON `503` con una sesión válida y la conexión deshabilitada.
+
 ## Flujo de equipo
 
-La base vive en `GrupoEstrella_Main`. Para publicar, comprueba el avance normal contra `origin/GrupoEstrella_Main` y usa el proceso de revisión del repositorio. Después de publicar, crea cada rama de CU desde `origin/GrupoEstrella_Main` y abre su PR a esa misma rama.
+La integración se realiza en `GrupoEstrella_Main`. Cada responsable trabaja en la rama de la tabla, creada desde la base actualizada, y abre un solo PR hacia `GrupoEstrella_Main` con sus CU. Matias Andres Villafuerte Ruiz implementa juntos CU04, CU05 y CU07 en `GrupoEstrella_MatiasVillafuerte`. Al publicar la rama de trabajo, comprueba primero sus referencias en `origin` y respeta las protecciones del repositorio.
 
 | CU | Rama |
 | --- | --- |
 | CU01 | `GrupoEstrella_FabioGorena` |
 | CU02 | `GrupoEstrella_DilanaRomero` |
 | CU03, CU06 | `GrupoEstrella_MarianaOlguin` |
-| CU04,CU05,CU07 | `GrupoEstrella_MatiasVillafuerte` |
+| CU04, CU05 y CU07 | `GrupoEstrella_MatiasVillafuerte` |
 
 
 Coordina los cambios a los contratos, al esquema DB-first y a los componentes compartidos antes de tocar esos archivos. Excluye credenciales, datos personales, adjuntos de referencia y archivos de VS, `bin` y `obj` de los commits.

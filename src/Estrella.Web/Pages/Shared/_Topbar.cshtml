@@ -3,6 +3,9 @@
 @{
     var estudiante = User.IsInRole(RolesEstrella.Estudiante);
     var rol = User.FindFirstValue(ClaimTypes.Role);
+    var noLeidas = Model.NotificacionesNoLeidas;
+    var etiquetaAvisos = estudiante && noLeidas is int contador ? $"Notificaciones ({contador} sin leer)" :
+        estudiante ? "Notificaciones" : "Alertas";
 }
 <header class="topbar">
     <div class="topbar-start">
@@ -20,9 +23,13 @@
     </div>
     <div class="topbar-actions">
         <span class="gestion"><sge-icon name="event" /> @Model.Gestion</span>
-        <a class="icon-button" asp-page="@(estudiante ? "/Estrella/Notificaciones" : "/Estrella/Alertas")"
-           aria-label="@(estudiante ? "Notificaciones" : "Alertas")">
+        <a class="icon-button topbar-notifications" asp-page="@(estudiante ? "/Estrella/Notificaciones" : "/Estrella/Alertas")"
+           aria-label="@etiquetaAvisos">
             <sge-icon name="notifications" />
+            @if (noLeidas is > 0)
+            {
+                <span class="topbar-badge mono" aria-hidden="true">@(noLeidas > 99 ? "99+" : noLeidas.ToString())</span>
+            }
         </a>
         <details class="profile-menu">
             <summary aria-label="Opciones de perfil">

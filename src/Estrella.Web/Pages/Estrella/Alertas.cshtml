@@ -1,27 +1,151 @@
 @page
+@model global::Estrella.Web.Pages.Estrella.AlertasModel
 @{
     ViewData["Title"] = "Control administrativo de alertas (CU07)";
     ViewData["Seccion"] = "Biblioteca";
-    var opera = User.IsInRole(RolesEstrella.Bibliotecario);
+    var operador = User.IsInRole(RolesEstrella.Bibliotecario);
 }
-<partial name="_Cabecera" model='new Cabecera("Control administrativo de alertas (CU07)", "Seguimiento de avisos, intentos de envío y reenvíos fallidos.")' />
-<div class="content-with-detail">
-    <section class="card section-card">
-        <h2>Registro de avisos</h2>
-        <fieldset class="form-grid" disabled>
-            <div class="field"><label for="estado">Estado</label><select id="estado"><option>Todos</option><option>Pendiente</option>
-                <option>Enviada</option><option>Fallida</option><option>Leída</option></select></div>
-            <div class="field"><label for="canal">Canal</label><select id="canal"><option>Todos</option><option>Sistema</option>
-                <option>Correo</option><option>WhatsApp</option><option>SMS</option></select></div>
-        </fieldset>
-        <partial name="_Estado" model='PanelEstado.Pendiente("CU07 conectará el listado y el estado real del canal de envío.")' />
-    </section>
-    <section class="card section-card detail-panel">
-        <h2>Detalle del envío</h2>
-        <p>Mostrará la referencia, el canal y los intentos registrados.</p>
-        @if (opera)
+<partial name="_Cabecera" model='new Cabecera("Control administrativo de alertas (CU07)", "Consulta los avisos de biblioteca y el resultado de cada envío.")' />
+@if (Model.Confirmacion is { } confirmacion)
+{
+    <p class="card resultado-operacion" role="status"><sge-icon name="check_circle" /> @confirmacion</p>
+}
+@if (Model.EstadoOperacion is { } operacion)
+{
+    <div class="page-section"><partial name="_Estado" model="operacion" /></div>
+}
+@if (Model.Resultado is { } datos)
+{
+    <partial name="_IndicadoresBiblioteca" model='new IndicadorBiblioteca[] {
+        new("Pendientes", datos.Indicadores.Pendientes, "timelapse"), new("Enviadas", datos.Indicadores.Enviadas, "check_circle"),
+        new("Fallidas", datos.Indicadores.Fallidas, "warning"), new("Leídas", datos.Indicadores.Leidas, "check") }' />
+}
+<form class="card filters" method="get" asp-page="./Alertas" data-carga aria-label="Filtros de alertas">
+    <div class="filter-grid">
+        <div class="field">
+            <label for="estado">Estado</label>
+            <select id="estado" name="estado"><option value="">Todos</option>
+                @foreach (var estado in EntregaAlerta.Estados)
+                {
+                    <option value="@estado" selected="@(Model.Filtro.Estado == estado)">@SgeUi.Etiqueta(estado)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="canal">Canal</label>
+            <select id="canal" name="canal"><option value="">Todos</option>
+                @foreach (var canal in EntregaAlerta.Canales)
+                {
+                    <option value="@canal" selected="@(Model.Filtro.Canal == canal)">@canal</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="tipo">Tipo de aviso</label>
+            <select id="tipo" name="tipo"><option value="">Todos</option>
+                @foreach (var tipo in TiposAlerta.Opciones)
+                {
+                    <option value="@tipo" selected="@(Model.Filtro.Tipo == tipo)">@SgeUi.Etiqueta(tipo)</option>
+                }
+            </select>
+        </div>
+        <partial name="_FechasConsulta" model="new RangoCalendario(Model.Filtro.Desde, Model.Filtro.Hasta)" />
+    </div>
+    <partial name="_AccionesFiltro" model='"/Estrella/Alertas"' />
+</form>
+@if (Model.ErrorConsulta is { } error)
+{
+    <div class="page-section"><partial name="_Estado" model="error" /></div>
+}
+@if (operador)
+{
+    <div class="split-grid page-section">
+        <section class="card section-card">
+            <h2>Avisos de devolución</h2>
+            <p>Genera avisos de préstamos vencidos o que deban devolverse en los próximos @Model.DiasPreaviso días.</p>
+            <form class="stack compact-stack" method="post" asp-page-handler="GenerarPrestamos" asp-all-route-data="Model.Rutas" data-carga>
+                <div class="field">
+                    <label for="idPrestamo">ID del préstamo <span class="field-note">Opcional</span></label>
+                    <input id="idPrestamo" name="idPrestamo" type="number" min="1" placeholder="Todos los préstamos elegibles" />
+                </div>
+                <div class="button-row"><button type="submit" class="button button-primary">Generar avisos</button>
+                    <span class="loading-note" data-estado-carga hidden role="status">Generando avisos…</span></div>
+            </form>
+        </section>
+        <section class="card section-card">
+            <h2>Aviso de restricción</h2>
+            <p>Publica un aviso para la persona destinataria de una restricción vigente.</p>
+            <form class="stack compact-stack" method="post" asp-page-handler="GenerarRestriccion" asp-all-route-data="Model.Rutas" data-carga>
+                <div class="field">
+                    <label for="idRestriccion">ID de la restricción</label>
+                    <input id="idRestriccion" name="idRestriccion" type="number" min="1" required />
+                </div>
+                <div class="button-row"><button type="submit" class="button button-primary">Generar aviso</button>
+                    <span class="loading-note" data-estado-carga hidden role="status">Generando aviso…</span></div>
+            </form>
+        </section>
+    </div>
+}
+@if (Model.Resultado is { } resultado)
+{
+    <section class="card page-section" aria-labelledby="registro-alertas">
+        <header class="card-heading"><div><h2 id="registro-alertas">Registro de avisos</h2><p>@resultado.Alertas.Total avisos con los filtros actuales.</p></div></header>
+        @if (resultado.Alertas.Items.Count == 0)
         {
-            <button type="button" class="button button-primary" disabled>Reenviar alerta fallida</button>
+            <div class="card-body"><partial name="_Estado" model='PanelEstado.Vacio("No hay avisos en esta página",
+                resultado.Alertas.Total > 0 ? "Vuelve a una página anterior." : "Prueba cambiando los filtros.")' /></div>
         }
+        else
+        {
+            <p class="table-hint">Desliza la tabla para ver más columnas.</p>
+            <div class="table-scroll" role="region" aria-label="Registro de avisos de Estrella" tabindex="0">
+                <table>
+                    <thead><tr><th scope="col">Destinatario</th><th scope="col">Tipo de aviso</th><th scope="col">Mensaje</th>
+                        <th scope="col">Generación</th><th scope="col">Último envío</th><th scope="col">Estado</th>
+                        <th scope="col">Intentos</th>
+                        @if (operador)
+                        {
+                            <th scope="col">Acción</th>
+                        }
+                    </tr></thead>
+                    <tbody>
+                    @foreach (var aviso in resultado.Alertas.Items)
+                    {
+                        <tr>
+                            <th scope="row">@SgeUi.Dato(aviso.Destinatario)<small class="table-note mono">#@aviso.IdPersonaDestino</small></th>
+                            <td>@SgeUi.Etiqueta(aviso.Tipo)<small class="table-note">@aviso.Canal · @aviso.EntidadReferencia #@aviso.IdReferencia</small></td>
+                            <td class="tabla-mensaje"><details><summary>@aviso.Asunto</summary><p>@aviso.Mensaje</p></details></td>
+                            <td class="mono">@SgeUi.FechaHora(aviso.FechaCreacion)</td><td class="mono">@SgeUi.FechaHora(aviso.FechaEnvio)</td>
+                            <td><partial name="_EstadoVisual" model="SgeUi.EstadoAviso(aviso.Estado)" /></td>
+                            <td class="mono">@aviso.Intentos</td>
+                            @if (operador)
+                            {
+                                <td>
+                                    @if (aviso.ReenvioDisponible)
+                                    {
+                                        <form method="post" asp-page-handler="Reenviar" asp-all-route-data="Model.Rutas"
+                                              data-confirmar="Reenviar alerta" data-confirmar-detalle="El aviso se publicará en el centro de notificaciones del destinatario.">
+                                            <input type="hidden" name="id" value="@aviso.IdNotificacion" />
+                                            <button class="button button-secondary" type="submit" aria-label="Reenviar @aviso.Asunto">Reenviar</button>
+                                        </form>
+                                    }
+                                    else if (aviso.Estado == EntregaAlerta.Fallida)
+                                    {
+                                        <button class="button button-secondary" type="button" disabled>Reenviar</button>
+                                        <small class="table-note">Canal sin proveedor</small>
+                                    }
+                                    else
+                                    {
+                                        <span aria-label="Sin acción disponible">—</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_PaginacionConsulta" model='PaginacionConsulta.Para(resultado.Alertas, "/Estrella/Alertas", Model.Rutas, "registro-alertas")' />
     </section>
-</div>
+}

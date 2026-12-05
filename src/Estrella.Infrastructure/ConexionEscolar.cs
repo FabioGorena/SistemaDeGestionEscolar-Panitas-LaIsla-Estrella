@@ -1,8 +1,10 @@
 using Estrella.Application;
 using Estrella.Application.Acceso;
+using Estrella.Application.Alertas;
 using Estrella.Application.Gestion;
 using Estrella.Application.Prestamos;
 using Estrella.Application.Recursos;
+using Estrella.Application.Uso;
 using Estrella.Infrastructure.Datos;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +23,9 @@ public static class RegistroInfrastructure
         services.AddScoped<ILecturaRecursos, LecturaRecursosSql>();
         services.AddScoped<IGestionAcademica, GestionAcademicaSql>();
         services.AddScoped<IPrestamosPersonales, PrestamosPersonalesSql>();
+        services.AddScoped<ILecturaHistorial, LecturaHistorialSql>();
+        services.AddScoped<ILecturaUso, LecturaUsoSql>();
+        services.AddScoped<IAlertasEstrella, AlertasSql>();
         services.AddScoped<AprovisionamientoCuentas>();
         return services;
     }
@@ -55,6 +60,10 @@ public sealed class ConexionEscolar
         try
         {
             return await consulta();
+        }
+        catch (DbUpdateException error) when (error.InnerException is SqlException sql)
+        {
+            throw new DatosNoDisponiblesException(sql);
         }
         catch (Exception error) when (error is SqlException or TimeoutException)
         {

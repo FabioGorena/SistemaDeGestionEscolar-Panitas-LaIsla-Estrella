@@ -1,0 +1,26 @@
+@model RankingUso
+<section class="card section-card">
+    <h2>@Model.Titulo</h2>
+    @if (Model.Recursos.Count == 0)
+    {
+        <p>No hay recursos para esta clasificación en el período.</p>
+    }
+    else
+    {
+        var maximo = Math.Max(1, Model.Recursos.Max(r => r.Prestamos));
+        <ul class="biblioteca-metricas">
+            @foreach (var recurso in Model.Recursos)
+            {
+                <li>
+                    <div class="metrica-encabezado">
+                        <a class="text-link" asp-page="/Estrella/Uso/Detalle" asp-route-idRecurso="@recurso.IdRecurso"
+                           asp-route-desde="@SgeUi.FechaFiltro(Model.Periodo.Desde)" asp-route-hasta="@SgeUi.FechaFiltro(Model.Periodo.Hasta)">@recurso.Nombre</a>
+                        <span class="mono">@recurso.Prestamos</span>
+                    </div>
+                    <meter class="biblioteca-meter" min="0" max="@maximo" value="@recurso.Prestamos" aria-label="Préstamos de @recurso.Nombre"></meter>
+                    <small>@recurso.Codigo · @recurso.Unidades @(recurso.Unidades == 1 ? "unidad" : "unidades")</small>
+                </li>
+            }
+        </ul>
+    }
+</section>

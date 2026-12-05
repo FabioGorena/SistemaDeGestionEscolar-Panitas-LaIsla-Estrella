@@ -1,0 +1,133 @@
+@model HistorialPaginaModel
+@if (Model.Filtro.IdRecurso is int idRecurso)
+{
+    <p class="filter-indicator">
+        <sge-icon name="filter_alt" /> Historial del recurso <strong class="mono">@idRecurso</strong>
+        <a class="text-link" asp-page="/Estrella/Uso/Detalle" asp-route-idRecurso="@idRecurso"
+           asp-route-desde="@SgeUi.FechaFiltro(Model.Filtro.Desde)" asp-route-hasta="@SgeUi.FechaFiltro(Model.Filtro.Hasta)">Volver al recurso</a>
+    </p>
+}
+@if (Model.Listado is { } datos)
+{
+    <partial name="_IndicadoresBiblioteca" model='new IndicadorBiblioteca[] {
+        new("Activos", datos.Indicadores.Activos, "swap_horiz"),
+        new("Devueltos", datos.Indicadores.Devueltos, "check_circle"),
+        new("Vencidos", datos.Indicadores.Vencidos, "warning") }' />
+}
+<form class="card filters" method="get" asp-page="@Model.Destino" data-carga aria-label="Filtros de historial">
+    <div class="filter-grid">
+        @if (!Model.Personal)
+        {
+            <div class="field historial-busqueda">
+                <label for="q">Buscar préstamo</label>
+                <input id="q" name="q" type="search" value="@Model.Filtro.Q" maxlength="150" placeholder="Código, prestatario o recurso" />
+            </div>
+            <div class="field">
+                <label for="rol">Rol actual</label>
+                <select id="rol" name="rol">
+                    <option value="">Todos</option>
+                    @foreach (var rol in Model.Listado?.Roles ?? [])
+                    {
+                        <option value="@rol" selected="@(Model.Filtro.Rol == rol)">@rol</option>
+                    }
+                    <option value="@ReglasConsulta.SinDato" selected="@(Model.Filtro.Rol == ReglasConsulta.SinDato)">Sin dato</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="idRecurso">ID de recurso</label>
+                <input id="idRecurso" name="idRecurso" type="number" min="1" value="@Model.Filtro.IdRecurso" />
+            </div>
+        }
+        <partial name="_FechasConsulta" model="Model.Filtro.Rango" />
+        <div class="field">
+            <label for="estado">Estado</label>
+            <select id="estado" name="estado">
+                <option value="">Todos los estados</option>
+                @foreach (var estado in EstadosHistorial.Opciones)
+                {
+                    <option value="@estado" selected="@(Model.Filtro.Estado == estado)">@SgeUi.Etiqueta(estado)</option>
+                }
+            </select>
+        </div>
+    </div>
+    <partial name="_AccionesFiltro" model="Model.Destino" />
+</form>
+@if (Model.ErrorConsulta is { } error)
+{
+    <div class="page-section"><partial name="_Estado" model="error" /></div>
+}
+@if (Model.Listado is { } resultado)
+{
+    <section class="card page-section" aria-labelledby="historial-listado">
+        <header class="card-heading">
+            <div>
+                <h2 id="historial-listado">@(Model.Personal ? "Mis préstamos registrados" : "Préstamos registrados")</h2>
+                <p>@resultado.Filas.Total @(resultado.Filas.Total == 1 ? "fila" : "filas") por préstamo y recurso</p>
+            </div>
+        </header>
+        @if (resultado.Filas.Items.Count == 0)
+        {
+            <div class="card-body">
+                <partial name="_Estado" model='PanelEstado.Vacio("No hay préstamos para mostrar",
+                    resultado.Filas.Total > 0 ? "Vuelve a una página anterior." : "Prueba con otro período o estado.")' />
+            </div>
+        }
+        else
+        {
+            <p class="table-hint">Desliza la tabla para ver más columnas.</p>
+            <div class="table-scroll" role="region" aria-label="Listado de préstamos" tabindex="0">
+                <table>
+                    <thead><tr>
+                        <th scope="col">Código</th>
+                        @if (!Model.Personal)
+                        {
+                            <th scope="col">Prestatario</th>
+                        }
+                        <th scope="col">Recurso</th><th scope="col">Cantidad</th><th scope="col">Préstamo</th>
+                        <th scope="col">Devolución prevista</th><th scope="col">Estado</th><th scope="col">Acción</th>
+                    </tr></thead>
+                    <tbody>
+                    @foreach (var fila in resultado.Filas.Items)
+                    {
+                        var prestamo = fila.Prestamo;
+                        var rutas = new Dictionary<string, string>(Model.Rutas)
+                        {
+                            ["pagina"] = resultado.Filas.PaginaActual.ToString(),
+                            ["idPrestamo"] = prestamo.IdPrestamo.ToString()
+                        };
+                        <tr>
+                            <th scope="row" class="mono">@prestamo.Codigo</th>
+                            @if (!Model.Personal)
+                            {
+                                <td>@SgeUi.Dato(prestamo.Prestatario)<small class="table-note">@SgeUi.Dato(prestamo.Rol)</small></td>
+                            }
+                            <td>@SgeUi.Dato(fila.Recurso)<small class="table-note mono">@SgeUi.Dato(fila.CodigoRecurso)</small></td>
+                            <td class="mono">@(fila.IdRecurso is null ? ReglasConsulta.SinDato : fila.Cantidad.ToString())</td>
+                            <td class="mono">@SgeUi.FechaHora(prestamo.FechaPrestamo)</td>
+                            <td class="mono">@SgeUi.FechaHora(prestamo.FechaDevolucionPrevista)</td>
+                            <td>
+                                <partial name="_EstadoVisual" model="SgeUi.EstadoPrestamo(prestamo)" />
+                                @if (prestamo.TieneIncidencia)
+                                {
+                                    <small class="table-note">Con incidencia</small>
+                                }
+                            </td>
+                            <td><a class="text-link" asp-page="@Model.Destino" asp-all-route-data="rutas" asp-fragment="detalle-prestamo"
+                                   aria-label="Ver detalle de @prestamo.Codigo">Ver detalle</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_PaginacionConsulta" model="PaginacionConsulta.Para(resultado.Filas, Model.Destino, Model.Rutas)" />
+    </section>
+}
+@if (Model.Detalle is { } detalle)
+{
+    <partial name="_DetalleHistorial" model="detalle" />
+}
+else if (Model.EstadoDetalle is { } estadoDetalle)
+{
+    <section class="page-section" id="detalle-prestamo"><partial name="_Estado" model="estadoDetalle" /></section>
+}

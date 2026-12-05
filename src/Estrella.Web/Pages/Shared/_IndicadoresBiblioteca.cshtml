@@ -1,0 +1,13 @@
+@model IReadOnlyList<IndicadorBiblioteca>
+<dl class="indicadores-grid">
+    @foreach (var indicador in Model)
+    {
+        <div class="card indicador">
+            <div>
+                <dt>@indicador.Titulo</dt>
+                <dd class="mono">@indicador.Valor.ToString("N0")</dd>
+            </div>
+            <span class="tile-icon"><sge-icon name="@indicador.Icono" /></span>
+        </div>
+    }
+</dl>

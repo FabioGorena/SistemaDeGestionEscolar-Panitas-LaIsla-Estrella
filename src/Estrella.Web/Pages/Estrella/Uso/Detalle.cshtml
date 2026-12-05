@@ -4,23 +4,83 @@
     ViewData["Title"] = "Historial de uso de un recurso (CU05)";
     ViewData["Seccion"] = "Biblioteca";
 }
-<a class="back-link" asp-page="/Estrella/Uso/Index"><sge-icon name="arrow_back" /> Volver a estadísticas</a>
-<partial name="_Cabecera" model='new Cabecera("Historial de uso de un recurso (CU05)", "Ficha del recurso y acceso al historial de préstamos filtrado.")' />
-@if (Model.EstadoConsulta is { } estado)
+<a class="back-link" asp-page="./Index" asp-route-desde="@SgeUi.FechaFiltro(Model.Periodo.Desde)"
+   asp-route-hasta="@SgeUi.FechaFiltro(Model.Periodo.Hasta)"><sge-icon name="arrow_back" /> Volver a estadísticas</a>
+<partial name="_Cabecera" model='new Cabecera("Historial de uso de un recurso (CU05)", "Consulta la actividad mensual y los préstamos del recurso en el período.")' />
+@if (Model.Resultado is { } resultado)
 {
-    <partial name="_Estado" model="estado" />
+    <partial name="_FichaRecurso" model="resultado.Ficha" />
 }
-else if (Model.Detalle is { } detalle)
-{
-    <partial name="_FichaRecurso" model="detalle" />
-    <div class="page-section"><partial name="_Estado" model='PanelEstado.Pendiente("CU05 conectará la evolución mensual y la lista de usuarios recientes.")' /></div>
-    <div class="split-grid page-section">
-        <section class="card section-card"><h2>Evolución mensual de utilización</h2><p>Préstamos del recurso agrupados por mes.</p></section>
-        <section class="card section-card">
-            <h2>Últimos usuarios que utilizaron este recurso</h2>
-            <a asp-page="/Estrella/Historial/General" asp-route-idRecurso="@detalle.Recurso.IdRecurso" class="text-link">
-                Abrir historial de préstamos del recurso <sge-icon name="arrow_forward" />
-            </a>
-        </section>
+<form class="card filters page-section" method="get" asp-page="./Detalle" asp-route-idRecurso="@Model.IdRecurso" data-carga aria-label="Período del recurso">
+    <div class="form-grid"><partial name="_FechasConsulta" model="Model.Periodo" /></div>
+    <div class="button-row">
+        <button class="button button-primary" type="submit"><sge-icon name="filter_alt" /> Aplicar filtros</button>
+        <a class="button button-secondary" asp-page="./Detalle" asp-route-idRecurso="@Model.IdRecurso">Limpiar</a>
+        <span class="loading-note" data-estado-carga hidden role="status">Consultando datos…</span>
     </div>
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+</form>
+@if (Model.ErrorConsulta is { } error)
+{
+    <div class="page-section"><partial name="_Estado" model="error" /></div>
+}
+@if (Model.Resultado is { } detalle)
+{
+    var actividad = detalle.Actividad;
+    var maximo = Math.Max(1, actividad.Meses.Max(m => m.Prestamos));
+    <div class="page-section"><partial name="_IndicadoresUso" model="actividad.Indicadores" /></div>
+    <div class="button-row page-section">
+        <a asp-page="/Estrella/Historial/General" asp-route-idRecurso="@Model.IdRecurso"
+           asp-route-desde="@SgeUi.FechaFiltro(detalle.Periodo.Desde)" asp-route-hasta="@SgeUi.FechaFiltro(detalle.Periodo.Hasta)"
+           class="button button-secondary">Abrir historial de préstamos del recurso <sge-icon name="arrow_forward" /></a>
+    </div>
+    @if (actividad.Indicadores.PrestamosDistintos == 0)
+    {
+        <div class="page-section"><partial name="_Estado" model='PanelEstado.Vacio("El recurso no tuvo préstamos en el período",
+            "Elige otras fechas para consultar su actividad.")' /></div>
+    }
+    <section class="card section-card page-section">
+        <h2>Evolución mensual de utilización</h2>
+        <ul class="biblioteca-metricas serie-uso">
+        @foreach (var mes in actividad.Meses)
+        {
+            var etiqueta = new DateOnly(mes.Anio, mes.Mes, 1).ToString("MMMM yyyy");
+            <li>
+                <div class="metrica-encabezado"><strong>@etiqueta</strong><span class="mono">@mes.Prestamos</span></div>
+                <meter class="biblioteca-meter" min="0" max="@maximo" value="@mes.Prestamos" aria-label="Préstamos de @etiqueta"></meter>
+                <small>@mes.Unidades @(mes.Unidades == 1 ? "unidad prestada" : "unidades prestadas")</small>
+            </li>
+        }
+        </ul>
+    </section>
+    <section class="card page-section" aria-labelledby="usuarios-recientes">
+        <header class="card-heading">
+            <div><h2 id="usuarios-recientes">Últimos usuarios que utilizaron este recurso</h2>
+                <p>El curso corresponde a una inscripción verificable. Rol histórico: Sin dato.</p></div>
+        </header>
+        @if (actividad.Recientes.Items.Count == 0)
+        {
+            <div class="card-body"><p>No hay usuarios en esta página.</p></div>
+        }
+        else
+        {
+            <div class="table-scroll" role="region" aria-label="Usuarios recientes" tabindex="0">
+                <table>
+                    <thead><tr><th scope="col">Usuario</th><th scope="col">Rol actual</th><th scope="col">Curso en la gestión</th>
+                        <th scope="col">Fecha</th><th scope="col">Cantidad</th></tr></thead>
+                    <tbody>
+                    @foreach (var usuario in actividad.Recientes.Items)
+                    {
+                        <tr><th scope="row">@SgeUi.Dato(usuario.Prestatario)</th><td>@SgeUi.Dato(usuario.RolActual)</td>
+                            <td>@SgeUi.Dato(usuario.Curso)</td><td class="mono">@SgeUi.FechaHora(usuario.FechaPrestamo)</td>
+                            <td class="mono">@usuario.Cantidad</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_PaginacionConsulta" model='PaginacionConsulta.Para(actividad.Recientes, "/Estrella/Uso/Detalle",
+            SgeUi.Filtros(("idRecurso", Model.IdRecurso), ("desde", detalle.Periodo.Desde), ("hasta", detalle.Periodo.Hasta),
+                ("tamanoPagina", actividad.Recientes.TamanoPagina)), "usuarios-recientes")' />
+    </section>
 }
