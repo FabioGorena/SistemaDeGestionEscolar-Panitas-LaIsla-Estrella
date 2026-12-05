@@ -16,6 +16,8 @@ public partial class GestionEscolarContext : DbContext
 
     public virtual DbSet<Auditoria> Auditoria { get; set; }
 
+    public virtual DbSet<Curso> Curso { get; set; }
+
     public virtual DbSet<DetalleDevolucion> DetalleDevolucion { get; set; }
 
     public virtual DbSet<DetallePrestamo> DetallePrestamo { get; set; }
@@ -28,6 +30,8 @@ public partial class GestionEscolarContext : DbContext
 
     public virtual DbSet<GestionAcademica> GestionAcademica { get; set; }
 
+    public virtual DbSet<Inscripcion> Inscripcion { get; set; }
+
     public virtual DbSet<Libro> Libro { get; set; }
 
     public virtual DbSet<Materia> Materia { get; set; }
@@ -37,6 +41,8 @@ public partial class GestionEscolarContext : DbContext
     public virtual DbSet<Multa> Multa { get; set; }
 
     public virtual DbSet<Notificacion> Notificacion { get; set; }
+
+    public virtual DbSet<Paralelo> Paralelo { get; set; }
 
     public virtual DbSet<Persona> Persona { get; set; }
 
@@ -109,6 +115,25 @@ public partial class GestionEscolarContext : DbContext
                 .HasForeignKey(d => d.IdUsuario)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Auditoria__idUsu__00200768");
+        });
+
+        modelBuilder.Entity<Curso>(entity =>
+        {
+            entity.HasKey(e => e.IdCurso).HasName("PK__Curso__8551ED059C8D3147");
+
+            entity.HasIndex(e => new { e.Nivel, e.Grado }, "UQ_Curso_NivelGrado").IsUnique();
+
+            entity.Property(e => e.IdCurso).HasColumnName("idCurso");
+            entity.Property(e => e.Activo)
+                .HasDefaultValue(true)
+                .HasColumnName("activo");
+            entity.Property(e => e.Grado).HasColumnName("grado");
+            entity.Property(e => e.Nivel)
+                .HasMaxLength(20)
+                .HasColumnName("nivel");
+            entity.Property(e => e.Nombre)
+                .HasMaxLength(60)
+                .HasColumnName("nombre");
         });
 
         modelBuilder.Entity<DetalleDevolucion>(entity =>
@@ -244,6 +269,59 @@ public partial class GestionEscolarContext : DbContext
             entity.Property(e => e.FechaFin).HasColumnName("fechaFin");
             entity.Property(e => e.FechaInicio).HasColumnName("fechaInicio");
             entity.Property(e => e.FechaInicioClases).HasColumnName("fechaInicioClases");
+        });
+
+        modelBuilder.Entity<Inscripcion>(entity =>
+        {
+            entity.HasKey(e => e.IdInscripcion).HasName("PK__Inscripc__3D58AB6908E30088");
+
+            entity.HasIndex(e => new { e.IdEstudiante, e.IdGestion }, "UX_Inscripcion_Vigente")
+                .IsUnique()
+                .HasFilter("([estado] IN (N'Pendiente', N'Activa'))");
+
+            entity.Property(e => e.IdInscripcion).HasColumnName("idInscripcion");
+            entity.Property(e => e.DocumentacionCompleta).HasColumnName("documentacionCompleta");
+            entity.Property(e => e.Estado)
+                .HasMaxLength(20)
+                .HasDefaultValue("Pendiente")
+                .HasColumnName("estado");
+            entity.Property(e => e.FechaAnulacion)
+                .HasPrecision(0)
+                .HasColumnName("fechaAnulacion");
+            entity.Property(e => e.FechaInscripcion)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysdatetime())")
+                .HasColumnName("fechaInscripcion");
+            entity.Property(e => e.IdEstudiante).HasColumnName("idEstudiante");
+            entity.Property(e => e.IdGestion).HasColumnName("idGestion");
+            entity.Property(e => e.IdParalelo).HasColumnName("idParalelo");
+            entity.Property(e => e.IdUsuarioRegistro).HasColumnName("idUsuarioRegistro");
+            entity.Property(e => e.MotivoAnulacion)
+                .HasMaxLength(300)
+                .HasColumnName("motivoAnulacion");
+            entity.Property(e => e.PagoInicial)
+                .HasColumnType("decimal(10, 2)")
+                .HasColumnName("pagoInicial");
+
+            entity.HasOne(d => d.IdEstudianteNavigation).WithMany(p => p.Inscripcion)
+                .HasForeignKey(d => d.IdEstudiante)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__Inscripci__idEst__32AB8735");
+
+            entity.HasOne(d => d.IdGestionNavigation).WithMany(p => p.Inscripcion)
+                .HasForeignKey(d => d.IdGestion)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__Inscripci__idGes__3493CFA7");
+
+            entity.HasOne(d => d.IdParaleloNavigation).WithMany(p => p.Inscripcion)
+                .HasForeignKey(d => d.IdParalelo)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__Inscripci__idPar__339FAB6E");
+
+            entity.HasOne(d => d.IdUsuarioRegistroNavigation).WithMany(p => p.Inscripcion)
+                .HasForeignKey(d => d.IdUsuarioRegistro)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__Inscripci__idUsu__3587F3E0");
         });
 
         modelBuilder.Entity<Libro>(entity =>
@@ -386,6 +464,30 @@ public partial class GestionEscolarContext : DbContext
             entity.HasOne(d => d.IdPersonaDestinoNavigation).WithMany(p => p.Notificacion)
                 .HasForeignKey(d => d.IdPersonaDestino)
                 .HasConstraintName("FK__Notificac__idPer__787EE5A0");
+        });
+
+        modelBuilder.Entity<Paralelo>(entity =>
+        {
+            entity.HasKey(e => e.IdParalelo).HasName("PK__Paralelo__BC6AD3ACAB533D3B");
+
+            entity.HasIndex(e => new { e.IdCurso, e.IdTurno, e.Letra }, "UQ_Paralelo").IsUnique();
+
+            entity.Property(e => e.IdParalelo).HasColumnName("idParalelo");
+            entity.Property(e => e.Activo)
+                .HasDefaultValue(true)
+                .HasColumnName("activo");
+            entity.Property(e => e.CupoMaximo).HasColumnName("cupoMaximo");
+            entity.Property(e => e.IdCurso).HasColumnName("idCurso");
+            entity.Property(e => e.IdTurno).HasColumnName("idTurno");
+            entity.Property(e => e.Letra)
+                .HasMaxLength(1)
+                .IsFixedLength()
+                .HasColumnName("letra");
+
+            entity.HasOne(d => d.IdCursoNavigation).WithMany(p => p.Paralelo)
+                .HasForeignKey(d => d.IdCurso)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__Paralelo__idCurs__18EBB532");
         });
 
         modelBuilder.Entity<Persona>(entity =>

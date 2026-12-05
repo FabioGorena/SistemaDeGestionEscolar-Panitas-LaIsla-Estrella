@@ -1,0 +1,5 @@
+@model IndicadoresUso
+<partial name="_IndicadoresBiblioteca" model='new IndicadorBiblioteca[] {
+    new("Préstamos distintos", Model.PrestamosDistintos, "swap_horiz"),
+    new("Préstamos por recurso", Model.PrestamosPorRecurso, "library_books"),
+    new("Unidades prestadas", Model.UnidadesPrestadas, "inventory_2") }' />

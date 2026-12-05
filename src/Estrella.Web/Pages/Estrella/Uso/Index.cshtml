@@ -1,23 +1,81 @@
 @page "/Estrella/Uso"
+@model global::Estrella.Web.Pages.Estrella.Uso.IndexModel
 @{
     ViewData["Title"] = "Estadísticas de utilización de recursos (CU05)";
     ViewData["Seccion"] = "Biblioteca";
 }
 <div class="page-titlebar">
     <partial name="_Cabecera" model='new Cabecera("Estadísticas de utilización de recursos (CU05)", "Análisis de préstamos y existencias para orientar la adquisición y reposición.")' />
-    <a class="button button-secondary" asp-page="/Estrella/Recursos/Index">Elegir recurso en el inventario <sge-icon name="arrow_forward" /></a>
+    <a class="button button-secondary" asp-page="/Estrella/Recursos/Index">Ir al inventario <sge-icon name="arrow_forward" /></a>
 </div>
-<section class="card section-card">
-    <h2>Período de utilización</h2>
-    <fieldset class="form-grid" disabled>
-        <div class="field"><label for="desde">Desde</label><input id="desde" type="date" /></div>
-        <div class="field"><label for="hasta">Hasta</label><input id="hasta" type="date" /></div>
-        <div class="button-row form-actions"><button type="button" class="button button-primary" disabled>Aplicar período</button></div>
-    </fieldset>
-    <partial name="_Estado" model='PanelEstado.Pendiente("CU05 conectará el período, los indicadores y las métricas de utilización.")' />
-</section>
-<div class="split-grid page-section">
-    <section class="card section-card"><h2>Recursos de mayor y menor uso</h2><p>Clasificación de recursos por préstamos en el período.</p></section>
-    <section class="card section-card"><h2>Distribución por tipo y solicitante</h2><p>Distribución de préstamos por recurso y prestatario.</p></section>
-    <section class="card section-card"><h2>Recursos con disponibilidad reducida</h2><p>Seguimiento de existencias para reposición.</p></section>
-</div>
+<form method="get" asp-page="./Index" class="card filters" data-carga aria-label="Período de utilización">
+    <div class="filter-grid">
+        <partial name="_FechasConsulta" model="Model.Periodo" />
+        <div class="field">
+            <label for="umbralStock">Umbral de stock bajo</label>
+            <input id="umbralStock" name="umbralStock" type="number" min="0" value="@(Model.Filtro.UmbralStock ?? Model.Resumen?.UmbralStock)" />
+        </div>
+    </div>
+    <partial name="_AccionesFiltro" model='"/Estrella/Uso/Index"' />
+</form>
+@if (Model.ErrorConsulta is { } error)
+{
+    <div class="page-section"><partial name="_Estado" model="error" /></div>
+}
+@if (Model.Resumen is { } resumen)
+{
+    <section class="page-section" aria-labelledby="uso-indicadores">
+        <h2 id="uso-indicadores">Análisis para adquisición y reposición</h2>
+        <partial name="_IndicadoresUso" model="resumen.Indicadores" />
+        @if (resumen.Indicadores.PrestamosDistintos == 0)
+        {
+            <partial name="_Estado" model='PanelEstado.Vacio("Sin préstamos en el período", "El inventario y las existencias actuales siguen disponibles abajo.")' />
+        }
+    </section>
+    <div class="split-grid page-section">
+        <partial name="_RankingUso" model='new RankingUso("Recursos más utilizados", resumen.MayorUso, resumen.Periodo)' />
+        <partial name="_RankingUso" model='new RankingUso("Recursos menos utilizados", resumen.MenorUso, resumen.Periodo)' />
+    </div>
+    <section class="page-section" aria-labelledby="distribucion">
+        <h2 id="distribucion">Distribución por tipo y solicitante</h2>
+        <div class="split-grid">
+            <partial name="_DistribucionUso" model='new PanelDistribucionUso("Por tipo de recurso", resumen.PorTipo)' />
+            <partial name="_DistribucionUso" model='new PanelDistribucionUso("Por rol actual del prestatario", resumen.PorRolActual)' />
+        </div>
+    </section>
+    <section class="card page-section" aria-labelledby="stock-bajo">
+        <header class="card-heading">
+            <div><h2 id="stock-bajo">Recursos con disponibilidad reducida</h2>
+                <p>@resumen.BajoStock.Total recursos con hasta @resumen.UmbralStock ejemplares disponibles.</p></div>
+        </header>
+        @if (resumen.BajoStock.Items.Count == 0)
+        {
+            <div class="card-body"><partial name="_Estado" model='PanelEstado.Vacio("Sin resultados en esta página",
+                resumen.BajoStock.Total == 0 ? "El inventario actual supera el umbral elegido." : "Vuelve a una página anterior.")' /></div>
+        }
+        else
+        {
+            <div class="table-scroll" role="region" aria-label="Disponibilidad reducida" tabindex="0">
+                <table>
+                    <thead><tr><th scope="col">Código</th><th scope="col">Recurso</th><th scope="col">Disponibles</th>
+                        <th scope="col">Total</th><th scope="col">Acción</th></tr></thead>
+                    <tbody>
+                    @foreach (var recurso in resumen.BajoStock.Items)
+                    {
+                        <tr>
+                            <td class="mono">@recurso.Codigo</td><th scope="row">@recurso.Nombre</th>
+                            <td class="mono">@recurso.CantidadDisponible</td><td class="mono">@recurso.CantidadTotal</td>
+                            <td><a class="text-link" asp-page="./Detalle" asp-route-idRecurso="@recurso.IdRecurso"
+                                   asp-route-desde="@SgeUi.FechaFiltro(resumen.Periodo.Desde)" asp-route-hasta="@SgeUi.FechaFiltro(resumen.Periodo.Hasta)"
+                                   aria-label="Ver uso de @recurso.Nombre">Ver uso</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_PaginacionConsulta" model='PaginacionConsulta.Para(resumen.BajoStock, "/Estrella/Uso/Index",
+            SgeUi.Filtros(("desde", resumen.Periodo.Desde), ("hasta", resumen.Periodo.Hasta), ("umbralStock", resumen.UmbralStock),
+                ("tamanoPagina", resumen.BajoStock.TamanoPagina)), "stock-bajo")' />
+    </section>
+}

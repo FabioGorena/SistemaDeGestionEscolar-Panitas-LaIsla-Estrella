@@ -1,17 +1,92 @@
 @page
+@model global::Estrella.Web.Pages.Estrella.NotificacionesModel
 @{
     ViewData["Title"] = "Centro de notificaciones (CU07)";
+    var filtros = SgeUi.Filtros(("noLeidas", Model.Filtro.NoLeidas), ("tamanoPagina", Model.Filtro.TamanoPagina));
 }
-<partial name="_Cabecera" model='new Cabecera("Centro de notificaciones (CU07)", "Avisos personales de devoluciones, vencimientos y restricciones de biblioteca.")' />
-<section class="card section-card">
+<partial name="_Cabecera" model='new Cabecera("Centro de notificaciones (CU07)", "Revisa los avisos de biblioteca sobre devoluciones, vencimientos y restricciones.")' />
+@if (Model.Confirmacion is { } confirmacion)
+{
+    <p class="card resultado-operacion" role="status"><sge-icon name="check_circle" /> @confirmacion</p>
+}
+@if (Model.EstadoOperacion is { } operacion)
+{
+    <partial name="_Estado" model="operacion" />
+}
+@if (Model.ErrorConsulta is { } error)
+{
+    <partial name="_Estado" model="error" />
+}
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<section class="card section-card" aria-labelledby="avisos-titulo">
     <div class="page-titlebar">
-        <nav class="tabs" aria-label="Filtros de notificaciones">
-            <button type="button" disabled>Todas</button><button type="button" disabled>No leídas</button>
-        </nav>
-        <button type="button" class="button button-secondary" disabled>Marcar todas como leídas</button>
+        <div>
+            <h2 id="avisos-titulo">Mis avisos</h2>
+            <nav class="tabs" aria-label="Filtros de notificaciones">
+                <a asp-page="./Notificaciones" asp-route-tamanoPagina="@Model.Filtro.TamanoPagina"
+                   aria-current="@(!Model.Filtro.NoLeidas ? "page" : null)">Todas</a>
+                <a asp-page="./Notificaciones" asp-route-noLeidas="true" asp-route-tamanoPagina="@Model.Filtro.TamanoPagina"
+                   aria-current="@(Model.Filtro.NoLeidas ? "page" : null)">
+                    No leídas
+                    @if (Model.Resultado is { } contador)
+                    {
+                        <span class="badge mono">@contador.NoLeidas</span>
+                    }
+                </a>
+            </nav>
+        </div>
+        <form method="post" asp-page-handler="MarcarLeidas" asp-all-route-data="filtros">
+            <button class="button button-secondary" type="submit" disabled="@(Model.Resultado is not { NoLeidas: > 0 })">
+                <sge-icon name="check" /> Marcar todas como leídas
+            </button>
+        </form>
     </div>
-    <partial name="_Estado" model='PanelEstado.Pendiente("CU07 habilitará el listado personal, el contador y el marcado individual o masivo.")' />
-    <a class="text-link" asp-page="/Estrella/Historial/Personal" asp-fragment="detalle-prestamo">
-        Ir al detalle en mis préstamos <sge-icon name="arrow_forward" />
-    </a>
+    @if (Model.Resultado is { } resultado)
+    {
+        if (resultado.Avisos.Items.Count == 0)
+        {
+            <partial name="_Estado" model='PanelEstado.Vacio(
+                resultado.Avisos.Total > 0 ? "No hay avisos en esta página" : Model.Filtro.NoLeidas ? "Estás al día" : "Todavía no tienes avisos",
+                resultado.Avisos.Total > 0 ? "Vuelve a una página anterior." : "Aquí encontrarás los avisos entregados por biblioteca.")' />
+        }
+        else
+        {
+            <ul class="avisos-lista">
+                @foreach (var aviso in resultado.Avisos.Items)
+                {
+                    var nuevo = aviso.Estado == EntregaAlerta.Enviada;
+                    <li class="aviso @(nuevo ? "aviso-nuevo" : null)">
+                        <span class="tile-icon"><sge-icon name="@(aviso.Tipo == TiposAlerta.Restriccion ? "block" : "notifications")" /></span>
+                        <div class="aviso-contenido">
+                            <div class="metrica-encabezado">
+                                <h3>@aviso.Asunto</h3>
+                                <partial name="_EstadoVisual" model='new EstadoVisual(nuevo ? "Sin leer" : "Leída", nuevo ? "notifications" : "check",
+                                    nuevo ? "warning" : "neutral")' />
+                            </div>
+                            <p class="aviso-mensaje">@aviso.Mensaje</p>
+                            <p class="aviso-fecha">
+                                @SgeUi.Etiqueta(aviso.Tipo) · @aviso.Canal ·
+                                <span class="mono">@(aviso.FechaEnvio.HasValue ? SgeUi.FechaHora(aviso.FechaEnvio) : $"Creado {SgeUi.FechaHora(aviso.FechaCreacion)}")</span>
+                            </p>
+                            <div class="button-row">
+                                @if (aviso.IdPrestamoRelacionado is int prestamo)
+                                {
+                                    <a class="text-link" asp-page="/Estrella/Historial/Personal" asp-route-idPrestamo="@prestamo"
+                                       asp-fragment="detalle-prestamo">Ver préstamo relacionado <sge-icon name="arrow_forward" /></a>
+                                }
+                                @if (nuevo)
+                                {
+                                    <form method="post" asp-page-handler="MarcarLeida" asp-all-route-data="filtros">
+                                        <input type="hidden" name="id" value="@aviso.IdNotificacion" />
+                                        <button class="button button-secondary" type="submit" aria-label="Marcar como leído: @aviso.Asunto">Marcar como leído</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        <partial name="_PaginacionConsulta" model='PaginacionConsulta.Para(resultado.Avisos, "/Estrella/Notificaciones", filtros)' />
+    }
 </section>

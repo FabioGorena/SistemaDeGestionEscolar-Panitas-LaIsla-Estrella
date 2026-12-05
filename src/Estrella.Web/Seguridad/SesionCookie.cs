@@ -11,6 +11,10 @@ internal sealed class SesionCookie(AccesoEstrella acceso) : CookieAuthentication
     public const string IdUsuario = "idUsuario";
     public const string IdPersona = "idPersona";
 
+    public static int? PersonaDe(ClaimsPrincipal usuario) =>
+        int.TryParse(usuario.FindFirstValue(IdPersona), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0
+            ? id : null;
+
     public static ClaimsPrincipal CrearPrincipal(IdentidadEstrella identidad) =>
         new(new ClaimsIdentity(
         [

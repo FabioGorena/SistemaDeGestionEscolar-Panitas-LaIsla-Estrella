@@ -3,18 +3,5 @@
 @{
     ViewData["Title"] = "Historial personal de préstamos (CU04)";
 }
-<partial name="_Cabecera" model='new Cabecera("Historial personal de préstamos (CU04)", "Consulta individual de tus préstamos y sus devoluciones.")' />
-<div class="content-with-detail">
-    <section class="card section-card">
-        <h2>Mis préstamos registrados</h2>
-        <div class="tabs" aria-label="Filtros del historial personal">
-            <button type="button" disabled>Todos</button><button type="button" disabled>Vigentes</button>
-            <button type="button" disabled>Devueltos</button>
-        </div>
-        <partial name="_Estado" model='PanelEstado.Pendiente("CU04 conectará el listado y los indicadores con tus préstamos registrados.")' />
-    </section>
-    <section class="card section-card detail-panel" id="detalle-prestamo">
-        <h2>Detalle de préstamo</h2>
-        <partial name="_Estado" model="Model.Detalle" />
-    </section>
-</div>
+<partial name="_Cabecera" model='new Cabecera("Historial personal de préstamos (CU04)", "Revisa tus préstamos, las fechas de devolución y los ejemplares de cada operación.")' />
+<partial name="_HistorialPrestamos" model="Model" />

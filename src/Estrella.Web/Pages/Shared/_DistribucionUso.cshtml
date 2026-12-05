@@ -1,0 +1,23 @@
+@model PanelDistribucionUso
+<section class="card page-section">
+    <header class="card-heading"><h3>@Model.Titulo</h3></header>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body"><p>No hay préstamos para distribuir en el período.</p></div>
+    }
+    else
+    {
+        <div class="table-scroll" role="region" aria-label="@Model.Titulo" tabindex="0">
+            <table>
+                <thead><tr><th scope="col">Categoría</th><th scope="col">Préstamos por recurso</th><th scope="col">Unidades</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr><th scope="row">@SgeUi.Etiqueta(item.Categoria)</th><td class="mono">@item.PrestamosPorRecurso</td>
+                        <td class="mono">@item.UnidadesPrestadas</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

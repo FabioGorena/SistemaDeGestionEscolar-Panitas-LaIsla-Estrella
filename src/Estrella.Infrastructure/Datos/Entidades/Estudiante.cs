@@ -14,4 +14,6 @@ public partial class Estudiante
     public string Estado { get; set; } = null!;
 
     public virtual Persona IdPersonaNavigation { get; set; } = null!;
+
+    public virtual ICollection<Inscripcion> Inscripcion { get; set; } = new List<Inscripcion>();
 }

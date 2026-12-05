@@ -1,0 +1,83 @@
+@model DetalleHistorial
+<section class="card section-card page-section detail-panel" id="detalle-prestamo" aria-labelledby="titulo-detalle-prestamo">
+    <div class="page-titlebar">
+        <h2 id="titulo-detalle-prestamo">Detalle histórico del préstamo <span class="mono">@Model.Prestamo.Codigo</span></h2>
+        <div class="button-row">
+            <partial name="_EstadoVisual" model="SgeUi.EstadoPrestamo(Model.Prestamo)" />
+            @if (Model.Prestamo.TieneIncidencia)
+            {
+                <partial name="_EstadoVisual" model='new EstadoVisual("Con incidencia", "warning", "warning")' />
+            }
+        </div>
+    </div>
+    <dl class="detail-grid">
+        <div><dt>Prestatario</dt><dd>@SgeUi.Dato(Model.Prestamo.Prestatario)</dd></div>
+        <div><dt>Rol actual</dt><dd>@SgeUi.Dato(Model.Prestamo.Rol)</dd></div>
+        <div><dt>Estado registrado</dt><dd>@SgeUi.Etiqueta(Model.Prestamo.EstadoRegistrado)</dd></div>
+        <div><dt>Fecha de préstamo</dt><dd class="mono">@SgeUi.FechaHora(Model.Prestamo.FechaPrestamo)</dd></div>
+        <div><dt>Devolución prevista</dt><dd class="mono">@SgeUi.FechaHora(Model.Prestamo.FechaDevolucionPrevista)</dd></div>
+        <div><dt>Fecha de cierre</dt><dd class="mono">@SgeUi.FechaHora(Model.Prestamo.FechaCierre)</dd></div>
+        <div><dt>Prestados</dt><dd class="mono">@Model.Prestamo.UnidadesPrestadas</dd></div>
+        <div><dt>Pendientes</dt><dd class="mono">@Model.Prestamo.UnidadesPendientes</dd></div>
+        <div><dt>Procesados</dt><dd class="mono">@Model.CantidadProcesada</dd></div>
+        <div><dt>Recibidos físicamente</dt><dd class="mono">@Model.CantidadRecibida</dd></div>
+    </dl>
+    <div><h3>Observaciones del préstamo</h3><p>@SgeUi.Dato(Model.Prestamo.Observaciones)</p></div>
+    <h3>Recursos y ejemplares</h3>
+    @if (Model.Ejemplares.Count == 0)
+    {
+        <p>No hay ejemplares asociados a este préstamo.</p>
+    }
+    else
+    {
+        <div class="table-scroll" role="region" aria-label="Ejemplares prestados" tabindex="0">
+            <table>
+                <thead><tr><th scope="col">Recurso</th><th scope="col">Ejemplar</th><th scope="col">Resultado</th>
+                    <th scope="col">Devolución real</th><th scope="col">Observaciones</th></tr></thead>
+                <tbody>
+                    @foreach (var ejemplar in Model.Ejemplares)
+                    {
+                        <tr>
+                            <td>@ejemplar.Recurso</td><th scope="row" class="mono">@ejemplar.CodigoInventario</th>
+                            <td>@(ejemplar.Resultado is { } resultado ? SgeUi.Etiqueta(resultado) : "Pendiente")</td>
+                            <td class="mono">@SgeUi.FechaHora(ejemplar.FechaDevolucion)</td>
+                            <td>@SgeUi.Dato(ejemplar.Observaciones)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <div class="split-grid">
+        <div class="stack compact-stack">
+            <h3>Devoluciones registradas</h3>
+            @if (Model.Devoluciones.Count == 0)
+            {
+                <p>Este préstamo aún no tiene devoluciones registradas.</p>
+            }
+            @foreach (var devolucion in Model.Devoluciones)
+            {
+                <div class="related-record">
+                    <strong class="mono">@SgeUi.FechaHora(devolucion.FechaDevolucion)</strong>
+                    <p>Procesados @devolucion.CantidadProcesada · Recibidos @devolucion.CantidadRecibida</p>
+                    <p>@SgeUi.Dato(devolucion.Observaciones)</p>
+                </div>
+            }
+        </div>
+        <div class="stack compact-stack">
+            <h3>Restricciones vinculadas</h3>
+            @if (Model.Restricciones.Count == 0)
+            {
+                <p>No hay restricciones vinculadas a las devoluciones de este préstamo.</p>
+            }
+            @foreach (var restriccion in Model.Restricciones)
+            {
+                <div class="related-record">
+                    <strong>@restriccion.Regla · @restriccion.Estado</strong>
+                    <p>@restriccion.Motivo</p>
+                    <p>Desde @SgeUi.FechaHora(restriccion.FechaInicio) · Fin @SgeUi.FechaHora(restriccion.FechaFin)</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>

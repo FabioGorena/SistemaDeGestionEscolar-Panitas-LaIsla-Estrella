@@ -22,4 +22,6 @@ public partial class Usuario
     public virtual Persona? IdPersonaNavigation { get; set; }
 
     public virtual Rol IdRolNavigation { get; set; } = null!;
+
+    public virtual ICollection<Inscripcion> Inscripcion { get; set; } = new List<Inscripcion>();
 }

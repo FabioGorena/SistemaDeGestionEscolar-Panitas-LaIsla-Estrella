@@ -16,4 +16,6 @@ public partial class GestionAcademica
     public DateOnly FechaFin { get; set; }
 
     public string Estado { get; set; } = null!;
+
+    public virtual ICollection<Inscripcion> Inscripcion { get; set; } = new List<Inscripcion>();
 }

@@ -1,0 +1,7 @@
+@model string
+<div class="button-row">
+    <button type="submit" class="button button-primary"><sge-icon name="filter_alt" /> Aplicar filtros</button>
+    <a asp-page="@Model" class="button button-secondary">Limpiar</a>
+    <span class="loading-note" data-estado-carga hidden role="status">Consultando datos…</span>
+</div>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>

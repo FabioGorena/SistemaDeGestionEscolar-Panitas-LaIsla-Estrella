@@ -1,0 +1,21 @@
+@model PaginacionConsulta
+@if (Model.Paginas > 1 || Model.PaginaActual > 1)
+{
+    var anterior = new Dictionary<string, string>(Model.Filtros) { ["pagina"] = Math.Min(Model.PaginaActual - 1, Model.Paginas).ToString() };
+    var siguiente = new Dictionary<string, string>(Model.Filtros) { ["pagina"] = (Model.PaginaActual + 1L).ToString() };
+    <nav class="pagination" aria-label="Paginación de resultados">
+        @if (Model.PaginaActual > 1)
+        {
+            <a class="button button-secondary" asp-page="@Model.Destino" asp-all-route-data="anterior" asp-fragment="@Model.Fragmento" rel="prev">
+                <sge-icon name="chevron_left" /> Anterior
+            </a>
+        }
+        <span class="mono">Página @Model.PaginaActual de @Model.Paginas</span>
+        @if (Model.PaginaActual < Model.Paginas)
+        {
+            <a class="button button-secondary" asp-page="@Model.Destino" asp-all-route-data="siguiente" asp-fragment="@Model.Fragmento" rel="next">
+                Siguiente <sge-icon name="chevron_right" />
+            </a>
+        }
+    </nav>
+}

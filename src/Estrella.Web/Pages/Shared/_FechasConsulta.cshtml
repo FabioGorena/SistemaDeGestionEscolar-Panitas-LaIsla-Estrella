@@ -1,0 +1,9 @@
+@model global::Estrella.Application.Consultas.RangoCalendario
+<div class="field">
+    <label for="desde">Desde</label>
+    <input id="desde" name="desde" type="date" value="@SgeUi.FechaFiltro(Model.Desde)" />
+</div>
+<div class="field">
+    <label for="hasta">Hasta</label>
+    <input id="hasta" name="hasta" type="date" value="@SgeUi.FechaFiltro(Model.Hasta)" />
+</div>
