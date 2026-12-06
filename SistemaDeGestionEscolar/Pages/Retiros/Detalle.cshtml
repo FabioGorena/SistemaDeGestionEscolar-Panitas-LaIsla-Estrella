@@ -1,0 +1,69 @@
+@page "{id:int}"
+@model SistemaDeGestionEscolar.Pages.Retiros.DetalleModel
+@{
+    ViewData["Title"] = "Detalle de retiro";
+    ViewData["Seccion"] = "Retiros de estudiantes";
+    ViewData["Ruta"] = "Inscripciones / Retiros / Detalle";
+    var r = Model.Retiro;
+    var i = r.Inscripcion;
+}
+
+<div class="layout-2">
+    <section class="panel">
+        <div class="panel-header">
+            <div class="student-head">
+                <div class="avatar avatar-lg" aria-hidden="true">@i.Estudiante.Iniciales</div>
+                <div>
+                    <h2>@i.Estudiante.NombreCompleto</h2>
+                    <p class="mono muted">@i.Codigo · CI @i.Estudiante.Ci · @i.Estudiante.CodigoRude</p>
+                </div>
+            </div>
+            <span class="badge @(r.EsTraslado ? "badge-info" : "badge-warning")">@r.TipoTexto</span>
+        </div>
+        <div class="panel-body">
+            <dl class="info-grid">
+                <div><dt>Fecha efectiva</dt><dd>@r.Fecha.ToString("dd/MM/yyyy")</dd></div>
+                <div><dt>Curso y paralelo</dt><dd>@i.Curso — "@i.Paralelo" (@i.TurnoTexto)</dd></div>
+                <div><dt>Gestión</dt><dd>@i.Gestion.Anio</dd></div>
+                <div><dt>Estado del estudiante</dt><dd>@i.Estudiante.Estado</dd></div>
+                <div><dt>Estado de la inscripción</dt><dd>@i.Estado</dd></div>
+                <div><dt>Autorizado por</dt><dd>@r.UsuarioRegistro</dd></div>
+            </dl>
+            <div>
+                <p class="overline">Motivo</p>
+                <p>@r.Motivo</p>
+            </div>
+            @if (r.InstitucionDestino is not null)
+            {
+                <div>
+                    <p class="overline">Unidad educativa de destino / respaldo</p>
+                    <p>@r.InstitucionDestino</p>
+                </div>
+            }
+            <div class="note-box">
+                <strong>Constancia de retiro</strong>
+                @if (r.NroConstancia is null) { <div>No se emitió constancia para este retiro.</div> }
+                else { <div>N.º <span class="mono">@r.NroConstancia</span> · código de verificación <span class="mono">@r.CodigoVerificacion</span></div> }
+            </div>
+        </div>
+        <div class="panel-footer">
+            <a asp-page="Index" class="btn">Volver al historial</a>
+            <button type="button" class="btn btn-primary" onclick="window.print()"><span class="icon" aria-hidden="true">print</span>Imprimir</button>
+        </div>
+    </section>
+
+    <aside class="panel">
+        <div class="panel-header"><h2 class="panel-title">Historial conservado</h2></div>
+        <div class="panel-body">
+            <div class="note-box good">
+                <strong>Notas (@Model.Notas.Count promedio(s) conservados)</strong>
+                @if (Model.Notas.Count == 0) { <div>Sin notas publicadas.</div> }
+                else { <ul>@foreach (var n in Model.Notas) { <li>@n.Materia · @n.Periodo: <span class="mono">@n.Valor.ToString("0.0")</span></li> }</ul> }
+            </div>
+            <div class="note-box @(Model.ComportamientosRestantes == 0 ? "good" : "bad")">
+                <strong>Historial de comportamiento</strong>
+                <div>@(Model.ComportamientosRestantes == 0 ? "Eliminado al registrar el retiro." : $"Quedan {Model.ComportamientosRestantes} registro(s).")</div>
+            </div>
+        </div>
+    </aside>
+</div>

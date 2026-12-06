@@ -1,0 +1,119 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Inscripciones.IndexModel
+@{
+    ViewData["Title"] = "Gestión de inscripciones";
+    ViewData["Seccion"] = "Gestión de inscripciones";
+    ViewData["Ruta"] = "Inscripciones / Gestión de inscripciones";
+    var buscando = !string.IsNullOrWhiteSpace(Model.Buscar);
+    var anulables = Model.Inscripciones.Count(i => Model.MotivoNoAnulable(i) is null);
+}
+
+<div class="stats">
+    <div class="stat"><div><p>Inscripciones listadas</p><strong>@Model.Inscripciones.Count</strong></div><div class="stat-icon info"><span class="icon" aria-hidden="true">assignment</span></div></div>
+    <div class="stat"><div><p>Anulables (antes del inicio de clases)</p><strong>@anulables</strong></div><div class="stat-icon warn"><span class="icon" aria-hidden="true">event_busy</span></div></div>
+    <div class="stat"><div><p>Anuladas</p><strong>@Model.Inscripciones.Count(i => i.Estado == "Anulada")</strong></div><div class="stat-icon"><span class="icon" aria-hidden="true">cancel</span></div></div>
+</div>
+
+<section class="panel">
+    <form method="get" class="panel-body">
+        <div class="filters">
+            <div>
+                <label class="label" for="Buscar">Buscar inscripción</label>
+                <input class="field" type="search" id="Buscar" name="Buscar" value="@Model.Buscar" placeholder="Nombre, CI, RUDE o código INS" maxlength="120" />
+            </div>
+            <div>
+                <label class="label" for="Gestion">Gestión</label>
+                <select class="field" id="Gestion" name="Gestion">
+                    <option value="">Todas</option>
+                    @foreach (var g in Model.Gestiones)
+                    {
+                        <option value="@g.IdGestion" selected="@(Model.Gestion == g.IdGestion)">@g.Anio · @g.Estado</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="label" for="Estado">Estado</label>
+                <select class="field" id="Estado" name="Estado">
+                    <option value="">Todos</option>
+                    @foreach (var e in IndexModel.Estados)
+                    {
+                        <option selected="@(Model.Estado == e)">@e</option>
+                    }
+                </select>
+            </div>
+            <div></div>
+            <div style="display:flex;gap:8px">
+                <button type="submit" class="btn btn-primary"><span class="icon" aria-hidden="true">search</span>Buscar</button>
+                <a asp-page="Index" class="btn">Limpiar</a>
+            </div>
+        </div>
+    </form>
+</section>
+
+@if (buscando && Model.Inscripciones.Count == 0)
+{
+    <div class="alert alert-warning" role="status">
+        <span class="icon" aria-hidden="true">search_off</span>
+        <div><strong>Sin resultados</strong>No existe una inscripción que coincida con «@Model.Buscar». Realice una nueva búsqueda o limpie los filtros.</div>
+    </div>
+}
+
+<section class="panel">
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="sr-only">Inscripciones registradas</caption>
+            <thead>
+                <tr><th scope="col">Código</th><th scope="col">Estudiante</th><th scope="col">Curso y paralelo</th><th scope="col">Fecha inscripción</th><th scope="col">Estado</th><th scope="col" class="actions">Acciones</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var i in Model.PaginaActual)
+            {
+                var noAnulable = Model.MotivoNoAnulable(i);
+                <tr>
+                    <td class="mono">@i.Codigo</td>
+                    <td><div class="cell-main">@i.Estudiante.NombreCompleto</div><div class="mono muted">CI @i.Estudiante.Ci · @i.Estudiante.CodigoRude</div></td>
+                    <td>@i.Curso — "@i.Paralelo"<div class="small muted">Turno @i.TurnoTexto · Gestión @i.Gestion.Anio</div></td>
+                    <td class="mono">@i.FechaInscripcion.ToString("dd/MM/yyyy")</td>
+                    <td>
+                        <span class="badge @IndexModel.ClaseEstado(i.Estado)">@i.Estado</span>
+                        @if (i.Estado == "Anulada" && i.FechaAnulacion is not null)
+                        {
+                            <div class="small muted" title="@i.MotivoAnulacion">el @i.FechaAnulacion.Value.ToString("dd/MM/yyyy")</div>
+                        }
+                    </td>
+                    <td class="actions">
+                        @if (noAnulable is null)
+                        {
+                            <a asp-page="Anular" asp-route-id="@i.IdInscripcion" class="link link-danger">Anular</a>
+                        }
+                        else if (i.PermiteRetiro)
+                        {
+                            <a asp-page="/Retiros/Registrar" asp-route-id="@i.IdInscripcion" class="link" title="Las clases ya iniciaron: corresponde registrar un retiro">Registrar retiro</a>
+                        }
+                        else
+                        {
+                            <span class="small muted">Sin acciones</span>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.PaginaActual.Count == 0)
+            {
+                <tr><td colspan="6" class="empty"><span class="icon" aria-hidden="true">inbox</span>No hay inscripciones con estos filtros.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="pager">
+        <span>Mostrando @Model.PaginaActual.Count de @Model.Inscripciones.Count inscripciones</span>
+        <div>
+            <a class="btn" asp-page="Index" asp-all-route-data="@Model.Ruta(Model.Pagina - 1)" aria-disabled="@(Model.Pagina <= 1 ? "true" : null)">Anterior</a>
+            <a class="btn" asp-page="Index" asp-all-route-data="@Model.Ruta(Model.Pagina + 1)" aria-disabled="@(Model.Pagina >= Model.TotalPaginas ? "true" : null)">Siguiente</a>
+        </div>
+    </div>
+</section>
+
+<div class="alert alert-info">
+    <span class="icon" aria-hidden="true">info</span>
+    <div>Solo se puede anular una inscripción <strong style="display:inline">pendiente o activa</strong> antes del inicio de clases de su gestión. Después de esa fecha, la baja del estudiante se procesa con <a asp-page="/Retiros/Registrar" class="link">Registrar retiro</a>.</div>
+</div>

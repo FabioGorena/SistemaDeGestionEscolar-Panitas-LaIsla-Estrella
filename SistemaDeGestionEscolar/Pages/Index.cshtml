@@ -1,10 +1,34 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Inicio";
+    ViewData["Seccion"] = "Inicio";
+    ViewData["Ruta"] = "Principal";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="panel">
+    <div class="panel-body">
+        <p class="overline">Sistema de Gestión Escolar · Grupo Panitas</p>
+        <h2 class="panel-title" style="font-size:20px">Módulo 2 — Gestión de inscripciones</h2>
+        <p class="muted">Casos de uso CU07 y CU08 (Rodolfo Jiménez), conectados a SQL Server.</p>
+    </div>
+</section>
+
+<div class="home-cards">
+    <a asp-page="/Inscripciones/Index" class="panel home-card">
+        <div class="stat-icon warn"><span class="icon" aria-hidden="true">cancel</span></div>
+        <div>
+            <p class="overline">CU07</p>
+            <h3 class="panel-title">Anular / cancelar inscripción</h3>
+            <p class="small muted">Anula una inscripción registrada por error antes del inicio de clases y libera el cupo.</p>
+        </div>
+    </a>
+    <a asp-page="/Retiros/Index" class="panel home-card">
+        <div class="stat-icon info"><span class="icon" aria-hidden="true">person_remove</span></div>
+        <div>
+            <p class="overline">CU08</p>
+            <h3 class="panel-title">Registrar retiro de estudiante</h3>
+            <p class="small muted">Registra el retiro definitivo o traslado, conserva las notas y elimina el historial de comportamiento.</p>
+        </div>
+    </a>
 </div>

@@ -1,0 +1,88 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Retiros.IndexModel
+@{
+    ViewData["Title"] = "Historial de retiros de estudiantes";
+    ViewData["Seccion"] = "Retiros de estudiantes";
+    ViewData["Ruta"] = "Inscripciones / Historial de retiros";
+    var anio = Model.GestionSeleccionada?.Anio.ToString() ?? "—";
+}
+
+<div class="stats">
+    <div class="stat"><div><p>Retiros en Gestión @anio</p><strong>@Model.RetirosGestion.Count</strong></div><div class="stat-icon warn"><span class="icon" aria-hidden="true">person_remove</span></div></div>
+    <div class="stat"><div><p>Traslados a otra U.E.</p><strong>@Model.RetirosGestion.Count(r => r.EsTraslado)</strong></div><div class="stat-icon info"><span class="icon" aria-hidden="true">swap_horiz</span></div></div>
+    <div class="stat"><div><p>Retiros definitivos</p><strong>@Model.RetirosGestion.Count(r => !r.EsTraslado)</strong></div><div class="stat-icon"><span class="icon" aria-hidden="true">home_work</span></div></div>
+</div>
+
+<section class="panel">
+    <form method="get" class="panel-body">
+        <div class="filters">
+            <div>
+                <label class="label" for="Buscar">Buscar estudiante</label>
+                <input class="field" type="search" id="Buscar" name="Buscar" value="@Model.Buscar" placeholder="Nombre, CI o código" maxlength="120" />
+            </div>
+            <div>
+                <label class="label" for="Tipo">Tipo de retiro</label>
+                <select class="field" id="Tipo" name="Tipo">
+                    <option value="">Todos los tipos</option>
+                    <option value="Traslado" selected="@(Model.Tipo == "Traslado")">Traslado</option>
+                    <option value="Retiro" selected="@(Model.Tipo == "Retiro")">Retiro definitivo</option>
+                </select>
+            </div>
+            <div>
+                <label class="label" for="Nivel">Nivel</label>
+                <select class="field" id="Nivel" name="Nivel">
+                    <option value="">Todos</option>
+                    @foreach (var n in IndexModel.Niveles) { <option selected="@(Model.Nivel == n)">@n</option> }
+                </select>
+            </div>
+            <div>
+                <label class="label" for="Gestion">Gestión</label>
+                <select class="field" id="Gestion" name="Gestion">
+                    @foreach (var g in Model.Gestiones) { <option value="@g.IdGestion" selected="@(Model.Gestion == g.IdGestion)">@g.Anio · @g.Estado</option> }
+                </select>
+            </div>
+            <div style="display:flex;gap:8px">
+                <button type="submit" class="btn"><span class="icon" aria-hidden="true">filter_list</span>Filtrar</button>
+                <a asp-page="Registrar" class="btn btn-primary"><span class="icon" aria-hidden="true">person_remove</span>Registrar retiro</a>
+            </div>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="sr-only">Retiros registrados</caption>
+            <thead>
+                <tr><th scope="col">Fecha retiro</th><th scope="col">Estudiante</th><th scope="col">Curso y paralelo</th><th scope="col">Tipo</th><th scope="col">Motivo</th><th scope="col">Autorizado por</th><th scope="col" class="actions">Acciones</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model.PaginaActual)
+            {
+                <tr>
+                    <td class="mono">@r.Fecha.ToString("dd/MM/yyyy")</td>
+                    <td><div class="cell-main">@r.Inscripcion.Estudiante.NombreCompleto</div><div class="mono muted">@r.Inscripcion.Codigo</div></td>
+                    <td>@r.Inscripcion.Curso — "@r.Inscripcion.Paralelo"</td>
+                    <td><span class="badge @(r.EsTraslado ? "badge-info" : "badge-warning")">@r.TipoTexto</span></td>
+                    <td style="max-width:280px">@r.Motivo@if (r.InstitucionDestino is not null) {<div class="small muted">Destino: @r.InstitucionDestino</div>}</td>
+                    <td>@r.UsuarioRegistro</td>
+                    <td class="actions"><a asp-page="Detalle" asp-route-id="@r.IdRetiro" class="link">Ver detalle</a></td>
+                </tr>
+            }
+            @if (Model.PaginaActual.Count == 0)
+            {
+                <tr><td colspan="7" class="empty"><span class="icon" aria-hidden="true">inbox</span>
+                    @(string.IsNullOrWhiteSpace(Model.Buscar) ? "No hay retiros registrados con estos filtros." : $"No existe un retiro de un estudiante que coincida con «{Model.Buscar}».")
+                </td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="pager">
+        <span>Mostrando @Model.PaginaActual.Count de @Model.Retiros.Count retiros registrados</span>
+        <div>
+            <a class="btn" asp-page="Index" asp-all-route-data="@Model.Ruta(Model.Pagina - 1)" aria-disabled="@(Model.Pagina <= 1 ? "true" : null)">Anterior</a>
+            <a class="btn" asp-page="Index" asp-all-route-data="@Model.Ruta(Model.Pagina + 1)" aria-disabled="@(Model.Pagina >= Model.TotalPaginas ? "true" : null)">Siguiente</a>
+        </div>
+    </div>
+</section>

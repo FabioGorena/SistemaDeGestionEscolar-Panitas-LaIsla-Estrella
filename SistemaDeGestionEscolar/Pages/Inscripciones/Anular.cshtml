@@ -1,0 +1,83 @@
+@page "{id:int}"
+@model SistemaDeGestionEscolar.Pages.Inscripciones.AnularModel
+@{
+    ViewData["Title"] = "Anular o cancelar inscripción";
+    ViewData["Seccion"] = "Gestión de inscripciones";
+    ViewData["Ruta"] = "Inscripciones / Anular inscripción";
+    var i = Model.Inscripcion;
+    var bloqueada = Model.MotivoNoAnulable is not null;
+}
+
+<div class="content-narrow" style="display:flex;flex-direction:column;gap:20px;width:100%">
+    <div class="alert alert-error">
+        <span class="icon" aria-hidden="true">warning</span>
+        <div>
+            <strong>Acción administrativa exclusiva de Dirección</strong>
+            La anulación invalida la inscripción vigente (por error de registro, duplicidad o desistimiento previo al inicio de clases) y libera el cupo asignado. El registro permanece en auditoría.
+        </div>
+    </div>
+
+    @if (bloqueada)
+    {
+        <div class="alert alert-warning" role="alert">
+            <span class="icon" aria-hidden="true">event_busy</span>
+            <div><strong>La inscripción no puede ser anulada</strong>@Model.MotivoNoAnulable</div>
+        </div>
+    }
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="overline">Inscripción seleccionada</p>
+                <h2 class="panel-title">@i.Estudiante.NombreCompleto</h2>
+                <p class="small muted">CI @i.Estudiante.Ci · @i.Estudiante.CodigoRude</p>
+            </div>
+            <span class="code-tag">@i.Codigo</span>
+        </div>
+
+        <form method="post" class="panel-body" novalidate>
+            <dl class="info-grid">
+                <div><dt>Curso y paralelo</dt><dd>@i.Curso — "@i.Paralelo" (@i.TurnoTexto)</dd></div>
+                <div><dt>Efecto en cupos</dt><dd>
+                    @if (i.EsVigente) { <text>Libera 1 cupo (@i.InscritosParalelo → @(i.InscritosParalelo - 1) de @i.CupoMaximo)</text> }
+                    else { <text>Sin efecto (no está vigente)</text> }
+                </dd></div>
+                <div><dt>Verificación biblioteca</dt><dd class="@(Model.PrestamosPendientes == 0 ? "ok" : "danger")">@Model.PrestamosPendientes préstamo(s) pendiente(s)</dd></div>
+                <div><dt>Estado actual</dt><dd>@i.Estado</dd></div>
+                <div><dt>Fecha de inscripción</dt><dd>@i.FechaInscripcion.ToString("dd/MM/yyyy HH:mm")</dd></div>
+                <div><dt>Inicio de clases @i.Gestion.Anio</dt><dd class="@(bloqueada ? "danger" : "ok")">@i.Gestion.FechaInicioClases.ToString("dd/MM/yyyy")</dd></div>
+            </dl>
+
+            <div asp-validation-summary="ModelOnly" class="error-text" role="alert"></div>
+
+            <fieldset disabled="@bloqueada" style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:16px">
+                <div>
+                    <label class="label" asp-for="Causal">Causal de anulación (obligatorio)</label>
+                    <select class="field" asp-for="Causal" required>
+                        <option value="">Seleccione una causal…</option>
+                        @foreach (var c in AnularModel.Causales) { <option value="@c">@c</option> }
+                    </select>
+                    <span asp-validation-for="Causal"></span>
+                </div>
+                <div>
+                    <label class="label" asp-for="Detalle">Detalle o resolución administrativa (obligatorio)</label>
+                    <textarea class="field" asp-for="Detalle" rows="3" maxlength="@AnularModel.LongitudMaximaDetalle" required placeholder="Describa el motivo y el respaldo (nota, carta del tutor, resolución)…"></textarea>
+                    <span class="hint">Máximo @AnularModel.LongitudMaximaDetalle caracteres. Se guarda como motivo de la anulación.</span>
+                    <span asp-validation-for="Detalle"></span>
+                </div>
+                <div>
+                    <label class="check">
+                        <input type="checkbox" asp-for="Confirmo" required />
+                        <span>Confirmo la anulación definitiva de la inscripción <span class="mono">@i.Codigo</span> y comprendo que el folio quedará marcado como <strong style="display:inline">Anulado</strong> en el historial institucional.</span>
+                    </label>
+                    <span asp-validation-for="Confirmo"></span>
+                </div>
+            </fieldset>
+
+            <div style="display:flex;justify-content:flex-end;gap:8px">
+                <a asp-page="Index" class="btn">Cancelar</a>
+                <button type="submit" class="btn btn-danger" disabled="@bloqueada"><span class="icon" aria-hidden="true">cancel</span>Confirmar anulación</button>
+            </div>
+        </form>
+    </section>
+</div>

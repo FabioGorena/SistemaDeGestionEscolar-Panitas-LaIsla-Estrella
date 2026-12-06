@@ -1,52 +1,64 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@inject SistemaDeGestionEscolar.Data.UsuarioActual Usuario
+@{
+    var titulo = ViewData["Title"] as string ?? "Inicio";
+    var seccion = ViewData["Seccion"] as string ?? "Inicio";
+    var ruta = ViewData["Ruta"] as string ?? "Inicio";
+    var gestion = ViewData["Gestion"] as string ?? $"Gestión {DateTime.Today.Year}";
+    var (nombreUsuario, rolUsuario) = await Usuario.ObtenerDatosAsync();
+    var iniciales = string.Concat(nombreUsuario.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    string? Actual(string nombre) => seccion == nombre ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - SistemaDeGestionEscolar</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@titulo — SGE</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/SistemaDeGestionEscolar.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">SistemaDeGestionEscolar</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
+<div class="app">
+    <aside class="sidebar" aria-label="Navegación">
+        <div class="brand">
+            <div class="brand-logo"><span class="icon" aria-hidden="true">shield</span></div>
+            <div><strong>SGE</strong><span>U.E. Simón Bolívar</span></div>
+        </div>
+        <nav class="nav" aria-label="Menú principal">
+            <p class="nav-title">Principal</p>
+            <a asp-page="/Index" aria-current="@Actual("Inicio")"><span class="icon" aria-hidden="true">grid_view</span>Inicio</a>
+            <p class="nav-title">Inscripciones</p>
+            <a asp-page="/Inscripciones/Index" aria-current="@Actual("Gestión de inscripciones")"><span class="icon" aria-hidden="true">assignment</span>Gestión de inscripciones</a>
+            <a asp-page="/Retiros/Index" aria-current="@Actual("Retiros de estudiantes")"><span class="icon" aria-hidden="true">person_remove</span>Retiros de estudiantes</a>
+        </nav>
+    </aside>
+    <div class="main">
+        <header class="topbar">
+            <div>
+                <nav class="breadcrumb" aria-label="Ruta de navegación">@ruta</nav>
+                <h1 class="page-title">@titulo</h1>
+            </div>
+            <div class="topbar-right">
+                <span class="chip"><span class="icon" aria-hidden="true">calendar_month</span>@gestion</span>
+                <div class="user">
+                    <div class="avatar" aria-hidden="true">@iniciales</div>
+                    <div><strong>@nombreUsuario</strong><span>@rolUsuario</span></div>
                 </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+        </header>
+        <main id="contenido" class="content">
+            @if (TempData["Exito"] is string exito)
+            {
+                <div class="alert alert-success" role="status"><span class="icon" aria-hidden="true">check_circle</span><div>@exito</div></div>
+            }
+            @if (TempData["Error"] is string error)
+            {
+                <div class="alert alert-error" role="alert"><span class="icon" aria-hidden="true">error</span><div>@error</div></div>
+            }
             @RenderBody()
         </main>
     </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - SistemaDeGestionEscolar - <a asp-area="" asp-page="/Privacy">Privacy</a>
-        </div>
-    </footer>
-
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
-    @await RenderSectionAsync("Scripts", required: false)
+</div>
+<script src="~/js/site.js" asp-append-version="true" defer></script>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

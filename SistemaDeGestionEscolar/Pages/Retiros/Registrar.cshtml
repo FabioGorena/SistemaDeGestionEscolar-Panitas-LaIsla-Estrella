@@ -1,0 +1,202 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Retiros.RegistrarModel
+@{
+    ViewData["Title"] = "Registrar retiro de estudiante";
+    ViewData["Seccion"] = "Retiros de estudiantes";
+    ViewData["Ruta"] = "Inscripciones / Retiros / Registrar retiro";
+    var i = Model.Inscripcion;
+    var r = Model.Resumen;
+}
+
+@if (i is null)
+{
+    @* Pasos 2 y 3: buscar y seleccionar al estudiante *@
+    <section class="panel">
+        <div class="panel-header"><div><h2 class="panel-title">Seleccionar estudiante</h2><p class="small muted">Busque por nombre, apellido, CI, código RUDE o código de inscripción.</p></div></div>
+        <form method="get" class="panel-body">
+            <div style="display:flex;gap:8px;align-items:end">
+                <div style="flex:1">
+                    <label class="label" for="Buscar">Buscar estudiante</label>
+                    <input class="field" type="search" id="Buscar" name="Buscar" value="@Model.Buscar" placeholder="Ej.: Rocha, 13456783 o RUDE-80003" maxlength="120" required autofocus />
+                </div>
+                <button type="submit" class="btn btn-primary"><span class="icon" aria-hidden="true">search</span>Buscar</button>
+                <a asp-page="Index" class="btn">Volver al historial</a>
+            </div>
+        </form>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Buscar))
+    {
+        if (Model.Resultados.Count == 0)
+        {
+            <div class="alert alert-warning" role="status"><span class="icon" aria-hidden="true">search_off</span>
+                <div><strong>Sin resultados</strong>No existe un estudiante con los datos proporcionados («@Model.Buscar»). Realice una nueva búsqueda.</div></div>
+        }
+        else
+        {
+            <section class="panel">
+                <div class="table-wrap">
+                    <table class="table">
+                        <caption class="sr-only">Estudiantes encontrados</caption>
+                        <thead><tr><th scope="col">Estudiante</th><th scope="col">Inscripción</th><th scope="col">Curso y paralelo</th><th scope="col">Estado</th><th scope="col" class="actions">Acción</th></tr></thead>
+                        <tbody>
+                        @foreach (var e in Model.Resultados)
+                        {
+                            <tr>
+                                <td><div class="cell-main">@e.Estudiante.NombreCompleto</div><div class="mono muted">CI @e.Estudiante.Ci · @e.Estudiante.CodigoRude</div></td>
+                                <td class="mono">@e.Codigo</td>
+                                <td>@e.Curso — "@e.Paralelo" <span class="small muted">(@e.Gestion.Anio)</span></td>
+                                <td><span class="badge @(e.Estado == "Activa" ? "badge-success" : e.Estado == "Pendiente" ? "badge-warning" : "")">@e.Estado</span></td>
+                                <td class="actions">
+                                    @if (e.PermiteRetiro) { <a asp-page="Registrar" asp-route-id="@e.IdInscripcion" class="link">Seleccionar</a> }
+                                    else { <span class="small muted">Sin inscripción activa</span> }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    }
+}
+else
+{
+    <div class="layout-2">
+        <section class="panel">
+            <div class="panel-header">
+                <div class="student-head">
+                    <div class="avatar avatar-lg" aria-hidden="true">@i.Estudiante.Iniciales</div>
+                    <div>
+                        <h2>@i.Estudiante.NombreCompleto</h2>
+                        <p class="mono muted">@i.Codigo · @i.Curso — "@i.Paralelo" (@i.TurnoTexto)</p>
+                    </div>
+                </div>
+                <span class="badge @(i.PermiteRetiro ? "badge-success" : "badge-error")"><span class="icon" style="font-size:14px" aria-hidden="true">@(i.PermiteRetiro ? "check_circle" : "block")</span>@i.Estado</span>
+            </div>
+
+            @if (Model.MotivoNoPermitido is not null)
+            {
+                <div class="panel-body">
+                    <div class="alert alert-error" role="alert"><span class="icon" aria-hidden="true">block</span>
+                        <div><strong>No se puede registrar el retiro</strong>@Model.MotivoNoPermitido</div></div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end">
+                        <a asp-page="Registrar" class="btn">Buscar otro estudiante</a>
+                        <a asp-page="Index" class="btn btn-primary">Volver al historial</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <form method="post" class="panel-body" id="form-retiro" data-confirm-dialog="dialogo-retiro" novalidate>
+                    <input type="hidden" asp-for="Solicitud.IdInscripcion" />
+                    <div asp-validation-summary="ModelOnly" class="error-text" role="alert"></div>
+
+                    <div>
+                        <span class="label">Tipo de retiro</span>
+                        <div class="radio-group" role="radiogroup">
+                            <label class="radio-card"><input type="radio" asp-for="Solicitud.Tipo" value="Retiro" /><div><strong>Retiro definitivo</strong><span>El estudiante deja la institución.</span></div></label>
+                            <label class="radio-card"><input type="radio" asp-for="Solicitud.Tipo" value="Traslado" /><div><strong>Traslado</strong><span>Cambia a otra unidad educativa.</span></div></label>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div>
+                            <label class="label" asp-for="Solicitud.Fecha">Fecha efectiva de retiro</label>
+                            <input class="field" asp-for="Solicitud.Fecha" type="date" max="@Model.Hoy.ToString("yyyy-MM-dd")" required />
+                            <span asp-validation-for="Solicitud.Fecha"></span>
+                        </div>
+                        <div>
+                            <label class="label" asp-for="Solicitud.MotivoPrincipal">Motivo principal</label>
+                            <select class="field" asp-for="Solicitud.MotivoPrincipal" required>
+                                <option value="">Seleccione…</option>
+                                @foreach (var m in RegistrarModel.MotivosPrincipales) { <option value="@m">@m</option> }
+                            </select>
+                            <span asp-validation-for="Solicitud.MotivoPrincipal"></span>
+                        </div>
+                        <div class="full">
+                            <label class="label" id="etiqueta-destino" asp-for="Solicitud.InstitucionDestino">Unidad educativa de destino o respaldo documental</label>
+                            <input class="field" asp-for="Solicitud.InstitucionDestino" maxlength="150" placeholder="Ej.: U.E. Mariscal Sucre (Cochabamba) · Carta de solicitud del tutor" />
+                            <span asp-validation-for="Solicitud.InstitucionDestino"></span>
+                        </div>
+                        <div class="full">
+                            <label class="label" asp-for="Solicitud.Observaciones">Observaciones administrativas</label>
+                            <textarea class="field" asp-for="Solicitud.Observaciones" rows="3" maxlength="250" placeholder="Documentos entregados, acuerdos con el tutor…"></textarea>
+                            <span class="hint">El motivo principal y las observaciones se guardan juntos (máximo 300 caracteres).</span>
+                            <span asp-validation-for="Solicitud.Observaciones"></span>
+                        </div>
+                    </div>
+
+                    @if (Model.PedirConfirmacion)
+                    {
+                        <div class="alert alert-warning" role="alert"><span class="icon" aria-hidden="true">help</span>
+                            <div><strong>Confirme el retiro</strong>Se conservarán @r!.Notas.Count promedio(s) de notas y se eliminarán @r.Comportamientos.Count registro(s) de comportamiento. Esta acción no se puede deshacer.
+                                <div style="margin-top:8px"><button type="submit" name="Confirmado" value="true" class="btn btn-primary">Sí, registrar el retiro</button></div></div></div>
+                    }
+
+                    <div style="display:flex;justify-content:flex-end;gap:8px">
+                        <a asp-page="Index" class="btn">Cancelar</a>
+                        <button type="submit" class="btn btn-primary"><span class="icon" aria-hidden="true">person_remove</span>Registrar retiro</button>
+                    </div>
+                </form>
+            }
+        </section>
+
+        <aside class="panel">
+            <div class="panel-header"><h2 class="panel-title"><span class="icon" aria-hidden="true">fact_check</span> Resumen académico y conductual</h2></div>
+            <div class="panel-body">
+                <p class="small muted">Información de referencia previa al retiro del estudiante (solo consulta).</p>
+                <div class="mini-stats">
+                    <div class="mini-stat"><p>Promedio acumulado</p><strong>@(r!.PromedioGeneral?.ToString("0.0") ?? "—")</strong><span class="small muted"> / 100</span></div>
+                    <div class="mini-stat"><p>Asistencia</p><strong>@(r.PorcentajeAsistencia is null ? "—" : $"{r.PorcentajeAsistencia:0.#} %")</strong></div>
+                </div>
+
+                <div class="note-box good">
+                    <strong>Historial de notas (se conserva)</strong>
+                    @if (r.Notas.Count == 0) { <div>Sin notas publicadas.</div> }
+                    else
+                    {
+                        <ul>
+                            @foreach (var n in r.Notas.Take(6)) { <li>@n.Materia · @n.Periodo: <span class="mono">@n.Valor.ToString("0.0")</span></li> }
+                            @if (r.Notas.Count > 6) { <li>… y @(r.Notas.Count - 6) más</li> }
+                        </ul>
+                    }
+                </div>
+
+                <div class="note-box @(r.Comportamientos.Count > 0 ? "bad" : "")">
+                    <strong>Comportamiento y disciplina (se elimina)</strong>
+                    @if (r.Comportamientos.Count == 0) { <div>Sin llamadas de atención registradas.</div> }
+                    else
+                    {
+                        <ul>@foreach (var c in r.Comportamientos) { <li>@c.Fecha.ToString("dd/MM/yyyy"): @c.Descripcion</li> }</ul>
+                    }
+                </div>
+
+                <div class="note-box @(r.SolventeBiblioteca ? "good" : "bad")">
+                    <strong><span class="icon" aria-hidden="true">menu_book</span> @(r.SolventeBiblioteca ? "Solvencia en biblioteca verificada" : "Pendientes en biblioteca")</strong>
+                    <div>@r.PrestamosPendientes préstamo(s) activo(s) · @r.RestriccionesVigentes restricción(es) vigente(s)</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    @if (Model.MotivoNoPermitido is null)
+    {
+        <dialog id="dialogo-retiro" aria-labelledby="dialogo-titulo">
+            <div class="panel-body">
+                <h2 id="dialogo-titulo" class="panel-title">Confirmar registro de retiro</h2>
+                <p>Se registrará el <strong data-tipo-retiro>retiro</strong> de <strong>@i.Estudiante.NombreCompleto</strong> (@i.Codigo).</p>
+                <ul class="small" style="margin:0;padding-left:18px">
+                    <li>Se conservan @r!.Notas.Count promedio(s) del historial de notas.</li>
+                    <li>Se eliminan @r.Comportamientos.Count registro(s) del historial de comportamiento.</li>
+                    <li>La inscripción pasa a <strong>Retirada</strong> y se emite la constancia de retiro.</li>
+                </ul>
+                <p class="small muted">Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="panel-footer">
+                <button type="button" class="btn" data-confirm-cancel>Cancelar</button>
+                <button type="button" class="btn btn-primary" data-confirm-accept>Confirmar retiro</button>
+            </div>
+        </dialog>
+    }
+}

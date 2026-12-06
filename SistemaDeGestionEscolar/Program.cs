@@ -1,15 +1,33 @@
+using System.Globalization;
+using SistemaDeGestionEscolar.Controllers;
+using SistemaDeGestionEscolar.Data;
+
+var cultura = new CultureInfo("es-BO");
+CultureInfo.DefaultThreadCurrentCulture = cultura;
+CultureInfo.DefaultThreadCurrentUICulture = cultura;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages()
+    // Las validaciones de CU07/CU08 dan sus propios mensajes en español.
+    .AddMvcOptions(o => o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+
+// SQL Server: base GestionEscolar3Grupos (ver database/ y README.md)
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ConexionSql>();
+builder.Services.AddScoped<UsuarioActual>();
+builder.Services.AddScoped<InscripcionRepository>();
+builder.Services.AddScoped<RetiroRepository>();
+
+// Controladores «control» del diagrama de clases (Panitas, Rodolfo Jiménez)
+builder.Services.AddScoped<InscripcionesController>(); // CU07
+builder.Services.AddScoped<RetirosController>();       // CU08
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
