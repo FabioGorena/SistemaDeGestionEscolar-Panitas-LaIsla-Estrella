@@ -30,6 +30,13 @@ Bootstrap. Los únicos archivos compartidos que cambian son `SistemaDeGestionEsc
 Al unir las ramas, agregar al menú del layout los enlaces `/Inscripciones/Registrar`
 («Registrar inscripción») y `/Inscripciones/Buscar` («Modificar inscripción»).
 
+Prueba de integración (6/12/2026): esta rama se une sin conflictos con `GrupoPanitas_RodolfoJimenez`
+y el resultado compila. Con `GrupoPanitas_FabrizioMendoza` hay los mismos conflictos de
+`.csproj` y `appsettings.json` que ya existen entre Rodolfo y Fabrizio (ambos agregan líneas en el
+mismo lugar). Al resolverlos, conservar todos los paquetes y cadenas de conexión pero **quitar
+`System.Security.Cryptography.Pkcs` 9.0.21**: `Microsoft.Data.SqlClient` 8.0.0 ya trae la 10.0.15 y
+dejar la 9.0.21 produce el error NU1605 (bajada de versión). Así la solución compila sin advertencias.
+
 ## Configuración
 
 1. Crear la base compartida `GestionEscolar3Grupos` con el script SQL del equipo
