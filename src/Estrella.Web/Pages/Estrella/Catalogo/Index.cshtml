@@ -9,7 +9,7 @@
     : "Explora los libros y materiales didácticos de la biblioteca y consulta sus existencias.")' />
 <nav class="tabs" aria-label="Catálogo y solicitudes">
     <a asp-page="/Estrella/Catalogo/Index" aria-current="@(!Model.VerSolicitudes ? "page" : null)">Catálogo</a>
-    <a asp-page="/Estrella/Catalogo/Index" asp-route-vista="solicitudes" aria-current="@(Model.VerSolicitudes ? "page" : null)">Mis solicitudes</a>
+    <a asp-page="/Estrella/Solicitudes/Index" aria-current="@(Model.VerSolicitudes ? "page" : null)">Mis solicitudes</a>
 </nav>
 @if (Model.VerSolicitudes)
 {
@@ -57,5 +57,5 @@ else
         </div>
     }
     <partial name="_Paginacion" model="Model" />
-    <p class="support-note"><sge-icon name="info" /> El envío de solicitudes se habilitará en CU02.</p>
+    <p class="support-note"><sge-icon name="info" /> Selecciona un recurso para registrar tu solicitud.</p>
 }

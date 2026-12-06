@@ -1,10 +1,8 @@
 @page "{idRecurso:int}"
 @model global::Estrella.Web.Pages.Estrella.Solicitudes.NuevaModel
-@{
-    ViewData["Title"] = "Solicitar recurso (CU02)";
-}
-<a class="back-link" asp-page="/Estrella/Catalogo/Index"><sge-icon name="arrow_back" /> Volver al catálogo</a>
-<partial name="_Cabecera" model='new Cabecera("Solicitar recurso (CU02)", "Consulta el recurso y revisa los datos previstos para solicitar un préstamo.")' />
+@{ ViewData["Title"] = "Solicitar recurso"; }
+<a class="back-link" asp-page="Index"><sge-icon name="arrow_back" /> Volver a solicitudes</a>
+<partial name="_Cabecera" model='new Cabecera("Solicitar recurso", "Indica cuándo necesitas el recurso y en qué modalidad.")' />
 @if (Model.EstadoConsulta is { } estado)
 {
     <partial name="_Estado" model="estado" />
@@ -15,19 +13,20 @@ else if (Model.Detalle is { } detalle)
         <partial name="_FichaRecurso" model="detalle" />
         <section class="card section-card">
             <h2>Detalle de la solicitud</h2>
-            <partial name="_Estado" model='PanelEstado.Pendiente("CU02 habilitará el envío tras validar las fechas, las restricciones y el stock.")' />
-            <fieldset class="stack" disabled>
+            <form method="post" class="stack">
+                <div asp-validation-summary="All" role="alert"></div>
+                @if (Model.Presencial)
+                {
+                    <div class="field"><label asp-for="Beneficiario">Solicitante</label><select asp-for="Beneficiario" asp-items="Model.Personas" required><option value="">Seleccionar persona</option></select></div>
+                }
                 <div class="form-grid">
-                    <div class="field"><label for="cantidad">Cantidad solicitada</label><input id="cantidad" type="number" min="1" /></div>
-                    <div class="field"><label for="tipo">Tipo de préstamo</label><select id="tipo">
-                        <option value="">Seleccionar tipo</option><option value="Sala">Sala</option>
-                        <option value="Aula">Aula</option><option value="Domicilio">Domicilio</option>
-                    </select></div>
-                    <div class="field"><label for="inicio">Inicio de uso</label><input id="inicio" type="datetime-local" /></div>
-                    <div class="field"><label for="fin">Fin solicitado</label><input id="fin" type="datetime-local" /></div>
+                    <div class="field"><label asp-for="Cantidad">Cantidad solicitada</label><input asp-for="Cantidad" min="1" required /></div>
+                    <div class="field"><label asp-for="Modalidad">Tipo de préstamo</label><select asp-for="Modalidad"><option>Sala</option><option>Aula</option><option>Domicilio</option></select></div>
+                    <div class="field"><label asp-for="Inicio">Inicio de uso o retiro</label><input asp-for="Inicio" type="datetime-local" required /></div>
+                    <div class="field"><label asp-for="Fin">Fin de uso o devolución prevista</label><input asp-for="Fin" type="datetime-local" required /></div>
                 </div>
-                <button class="button button-primary" type="button" disabled>Enviar solicitud</button>
-            </fieldset>
+                <button class="button button-primary">Enviar solicitud</button>
+            </form>
         </section>
     </div>
 }

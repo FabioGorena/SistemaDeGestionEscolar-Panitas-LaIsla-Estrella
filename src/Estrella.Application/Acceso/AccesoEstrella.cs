@@ -2,6 +2,7 @@ namespace Estrella.Application.Acceso;
 
 public static class RolesEstrella
 {
+    public const string Docente = "Docente";
     public const string Estudiante = "Estudiante";
     public const string Director = "Director";
     public const string Bibliotecario = "Bibliotecario";
@@ -57,6 +58,7 @@ public sealed class AccesoEstrella(ICuentasEstrella cuentas, IHashContrasenas ha
         var perfilActivo = cuenta.Rol switch
         {
             RolesEstrella.Estudiante => cuenta.EstudianteActivo,
+            RolesEstrella.Docente => cuenta.TipoPersonalActivo == "Docente",
             RolesEstrella.Director => cuenta.TipoPersonalActivo == "Directivo",
             RolesEstrella.Bibliotecario => cuenta.TipoPersonalActivo == "Apoyo",
             _ => false

@@ -6,6 +6,7 @@ public static class Politicas
 {
     public const string Administracion = "Estrella.Administracion";
     public const string Biblioteca = "Estrella.Biblioteca";
+    public const string Solicitudes = "Estrella.Solicitudes";
     public const string Portal = "Estrella.Portal";
 }
 
@@ -19,8 +20,8 @@ public static class Navegacion
         new("/Estrella/Recursos/Index", "/Estrella/Recursos", Politicas.Administracion),
         new("/Estrella/Recursos/Formulario", "/Estrella/Recursos/Formulario", Politicas.Administracion, true, true),
         new("/Estrella/Catalogo/Index", "/Estrella/Catalogo", Politicas.Portal),
-        new("/Estrella/Solicitudes/Nueva", "/Estrella/Solicitudes/Nueva", Politicas.Portal, true),
-        new("/Estrella/Solicitudes/Index", "/Estrella/Solicitudes", Politicas.Biblioteca),
+        new("/Estrella/Solicitudes/Nueva", "/Estrella/Solicitudes/Nueva", Politicas.Solicitudes, true),
+        new("/Estrella/Solicitudes/Index", "/Estrella/Solicitudes", Politicas.Solicitudes),
         new("/Estrella/Prestamos", "/Estrella/Prestamos", Politicas.Biblioteca),
         new("/Estrella/Devoluciones", "/Estrella/Devoluciones", Politicas.Biblioteca, true, true),
         new("/Estrella/Historial/Personal", "/Estrella/Historial/Personal", Politicas.Portal),
@@ -33,13 +34,14 @@ public static class Navegacion
         new("/Estrella/Alertas", "/Estrella/Alertas", Politicas.Administracion)
     ]);
 
-    public static string Inicio(string? rol) => rol == RolesEstrella.Estudiante ? "/Estrella/Catalogo/Index" : "/Index";
+    public static string Inicio(string? rol) => rol is RolesEstrella.Estudiante or RolesEstrella.Docente ? "/Estrella/Catalogo/Index" : "/Index";
 
     public static string[] Roles(string politica) => politica switch
     {
         Politicas.Administracion => [RolesEstrella.Director, RolesEstrella.Bibliotecario],
         Politicas.Biblioteca => [RolesEstrella.Bibliotecario],
-        Politicas.Portal => [RolesEstrella.Estudiante],
+        Politicas.Solicitudes => [RolesEstrella.Bibliotecario, RolesEstrella.Docente, RolesEstrella.Estudiante],
+        Politicas.Portal => [RolesEstrella.Estudiante, RolesEstrella.Docente],
         _ => []
     };
 
