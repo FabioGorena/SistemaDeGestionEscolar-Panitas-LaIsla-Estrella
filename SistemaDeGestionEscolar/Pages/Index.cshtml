@@ -1,10 +1,72 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Inicio";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<h1 class="h3 mb-1">Hola, @Model.Usuario.Nombre</h1>
+<p class="text-muted">Rol: @Model.Usuario.Rol</p>
+
+<partial name="_Mensajes" model="Model" />
+
+<div class="row g-3">
+    @if (Model.Usuario.EsProfesor)
+    {
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Calificaciones/Modificar">
+                <div class="card-body"><h2 class="h5">Modificar calificación</h2>
+                <p class="mb-0 text-muted">Corregir una nota con su historial. En periodos cerrados se solicita autorización.</p></div>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Tareas/Asignar">
+                <div class="card-body"><h2 class="h5">Asignar tarea</h2>
+                <p class="mb-0 text-muted">Publicar una tarea en uno o varios cursos.</p></div>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Tareas/Index">
+                <div class="card-body"><h2 class="h5">Tareas del curso</h2>
+                <p class="mb-0 text-muted">Ver, editar o anular las tareas publicadas.</p></div>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Asistencia/Registrar">
+                <div class="card-body"><h2 class="h5">Registrar asistencia</h2>
+                <p class="mb-0 text-muted">Tomar la asistencia de la clase en curso.</p></div>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Asistencia/Justificar">
+                <div class="card-body"><h2 class="h5">Justificar inasistencia</h2>
+                <p class="mb-0 text-muted">Registrar la justificación de una falta o un atraso.</p></div>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Profesor/MisSolicitudes">
+                <div class="card-body"><h2 class="h5">Mis solicitudes</h2>
+                <p class="mb-0 text-muted">Estado de las solicitudes enviadas al Director.</p></div>
+            </a>
+        </div>
+    }
+    @if (Model.Usuario.EsDirector)
+    {
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Director/Solicitudes">
+                <div class="card-body"><h2 class="h5">Solicitudes de autorización
+                    @if (Model.Pendientes > 0) { <span class="badge text-bg-danger">@Model.Pendientes</span> }</h2>
+                <p class="mb-0 text-muted">Aprobar o rechazar modificaciones de notas, registros tardíos y justificaciones fuera de plazo.</p></div>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Asistencia/Justificar">
+                <div class="card-body"><h2 class="h5">Historial de asistencia</h2>
+                <p class="mb-0 text-muted">Consultar y justificar faltas y atrasos de cualquier curso.</p></div>
+            </a>
+        </div>
+    }
+    @if (!Model.Usuario.EsProfesor && !Model.Usuario.EsDirector)
+    {
+        <div class="col-12"><div class="alert alert-info">Su rol no tiene casos de uso habilitados en este módulo.</div></div>
+    }
 </div>

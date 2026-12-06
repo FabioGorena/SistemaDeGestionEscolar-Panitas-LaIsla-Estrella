@@ -1,0 +1,160 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Calificaciones.ModificarModel
+@{
+    ViewData["Title"] = "Modificar calificación";
+}
+
+<h1 class="h3 mb-3">Modificar calificación</h1>
+
+@if (Model.Resultado is { } r)
+{
+    <div class="alert alert-success" role="status">
+        @if (r.Aplicada)
+        {
+            <strong>Nota modificada.</strong>
+            <span>@r.Estudiante - @r.Materia: @Formato.Nota(r.NotaAnterior) → @Formato.Nota(r.NotaNueva).</span>
+            @if (r.PromedioNuevo is not null) { <span>Nuevo promedio: <strong>@Formato.Nota(r.PromedioNuevo.Value)</strong>.</span> }
+            <span>El cambio quedó en el historial.</span>
+        }
+        else
+        {
+            <strong>Solicitud enviada al Director.</strong>
+            <span>@r.Estudiante - @r.Materia: de @Formato.Nota(r.NotaAnterior) a @Formato.Nota(r.NotaNueva). La nota no cambia hasta que el Director la apruebe (solicitud N.º @r.IdSolicitud).</span>
+        }
+        <div class="mt-1">Puede corregir otra nota más abajo.</div>
+    </div>
+}
+
+<partial name="_Mensajes" model="Model" />
+
+@if (!Model.SinAsignaciones)
+{
+    <form method="get" class="card card-body mb-3" id="seleccion">
+        <div class="row g-2">
+            <div class="col-12 col-lg-5">
+                <label class="form-label" for="IdAsignacion">Curso y materia</label>
+                <select class="form-select" id="IdAsignacion" name="IdAsignacion" onchange="document.getElementById('IdInscripcion')?.removeAttribute('name'); this.form.submit()">
+                    <option value="">Seleccione...</option>
+                    @foreach (var a in Model.Asignaciones)
+                    {
+                        <option value="@a.IdAsignacionDocente" selected="@(a.IdAsignacionDocente == Model.IdAsignacion)">@a.Etiqueta</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label" for="IdPeriodo">Periodo</label>
+                <select class="form-select" id="IdPeriodo" name="IdPeriodo">
+                    <option value="">Seleccione...</option>
+                    @foreach (var p in Model.Periodos)
+                    {
+                        <option value="@p.Id" selected="@(p.Id == Model.IdPeriodo)">@p.Texto</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-4">
+                <label class="form-label" for="IdInscripcion">Estudiante</label>
+                <select class="form-select" id="IdInscripcion" name="IdInscripcion" disabled="@(Model.IdAsignacion is null)">
+                    <option value="">Seleccione...</option>
+                    @foreach (var e in Model.Estudiantes)
+                    {
+                        <option value="@e.Id" selected="@(e.Id == Model.IdInscripcion)">@e.Texto</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="mt-3"><button type="submit" class="btn btn-primary">Ver notas</button></div>
+    </form>
+}
+
+@if (Model.Detalle is { } d)
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+            <h2 class="h5 mb-0">@d.Estudiante</h2>
+            <div class="text-muted">@d.Asignacion.Etiqueta - @d.Periodo</div>
+        </div>
+        <div class="text-end">
+            <div class="small text-muted">Promedio actual</div>
+            <div class="fs-4 fw-semibold">@(d.Promedio is null ? "Sin notas publicadas" : Formato.Nota(d.Promedio.Value))</div>
+        </div>
+    </div>
+
+    @if (d.PeriodoCerrado)
+    {
+        <div class="alert alert-warning">El periodo está cerrado. Cambiar una nota requiere la autorización del Director: se enviará una solicitud y la nota no cambiará hasta que la apruebe.</div>
+    }
+
+    @if (d.Calificaciones.Count == 0)
+    {
+        <div class="alert alert-info">El estudiante no tiene calificaciones registradas en esta materia y periodo.</div>
+    }
+
+    @foreach (var c in d.Calificaciones)
+    {
+        var esActual = Model.Entrada.IdCalificacion == c.IdCalificacion;
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <div>
+                        <div class="fw-semibold">@c.Descripcion</div>
+                        <div class="small text-muted">@c.Tipo - <span class="badge text-bg-secondary">@c.Estado</span> - registrada por @c.RegistradaPor</div>
+                    </div>
+                    <div class="fs-3 fw-semibold">@Formato.Nota(c.Nota)</div>
+                </div>
+
+                @if (c.DeOtroDocente)
+                {
+                    <div class="alert alert-warning mt-2 mb-0 py-2">Esta nota la registró otro docente: <strong>@c.RegistradaPor</strong>. Puede continuar con la modificación.</div>
+                }
+
+                @if (c.Historial.Count > 0)
+                {
+                    <details class="mt-2 historial-nota">
+                        <summary>Historial de cambios (@c.Historial.Count)</summary>
+                        <ul class="mb-0 mt-1">
+                            @foreach (var h in c.Historial)
+                            {
+                                <li>@Formato.FechaHora(h.FechaHora) - @h.Usuario: @h.Anterior → @h.Nuevo. <em>@h.Motivo</em></li>
+                            }
+                        </ul>
+                    </details>
+                }
+                else
+                {
+                    <div class="small text-muted mt-2">Sin cambios registrados.</div>
+                }
+
+                @if (c.SolicitudPendiente)
+                {
+                    <div class="alert alert-info mt-3 mb-0 py-2">Hay una solicitud pendiente de respuesta del Director para esta calificación.</div>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Modificar" class="mt-3">
+                        <input type="hidden" name="IdAsignacion" value="@d.Asignacion.IdAsignacionDocente" />
+                        <input type="hidden" name="IdPeriodo" value="@d.IdPeriodo" />
+                        <input type="hidden" name="IdInscripcion" value="@d.IdInscripcion" />
+                        <input type="hidden" name="Entrada.IdCalificacion" value="@c.IdCalificacion" />
+                        <div class="row g-2">
+                            <div class="col-12 col-sm-4 col-lg-2">
+                                <label class="form-label" for="nota_@c.IdCalificacion">Nueva nota (1-100)</label>
+                                <input class="form-control" id="nota_@c.IdCalificacion" name="Entrada.NotaNueva" inputmode="decimal"
+                                       value="@(esActual ? Model.Entrada.NotaNueva : "")" required />
+                            </div>
+                            <div class="col-12 col-sm-8 col-lg-7">
+                                <label class="form-label" for="motivo_@c.IdCalificacion">Motivo del cambio (mínimo 10 caracteres)</label>
+                                <input class="form-control" id="motivo_@c.IdCalificacion" name="Entrada.Motivo" maxlength="300" minlength="10"
+                                       value="@(esActual ? Model.Entrada.Motivo : "")" required />
+                            </div>
+                            <div class="col-12 col-lg-3 d-flex align-items-end">
+                                <button type="submit" class="btn @(d.PeriodoCerrado ? "btn-warning" : "btn-primary") w-100">
+                                    @(d.PeriodoCerrado ? "Enviar solicitud al Director" : "Guardar cambio")
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+}

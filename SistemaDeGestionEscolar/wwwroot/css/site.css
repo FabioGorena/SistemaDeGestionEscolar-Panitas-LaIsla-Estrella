@@ -29,3 +29,16 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+/* ---- Casos de uso La Isla ---- */
+.tarjeta-caso { transition: box-shadow .15s; }
+.tarjeta-caso:hover { box-shadow: 0 .25rem .75rem rgba(0,0,0,.12); }
+
+.fila-asistencia { border-bottom: 1px solid var(--bs-border-color); padding: .5rem 0; }
+.fila-asistencia .nombre { font-weight: 500; }
+.fila-asistencia .btn-group .btn { min-width: 3.25rem; min-height: 2.75rem; font-weight: 600; }
+.fila-asistencia.es-falta { background: rgba(220, 53, 69, .08); }
+.fila-asistencia.es-atraso { background: rgba(255, 193, 7, .14); }
+.barra-resumen { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--bs-border-color); }
+
+.historial-nota { font-size: .875rem; }

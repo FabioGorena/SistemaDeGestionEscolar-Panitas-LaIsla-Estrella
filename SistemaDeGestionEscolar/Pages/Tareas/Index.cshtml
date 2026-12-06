@@ -1,0 +1,65 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Tareas.IndexModel
+@{
+    ViewData["Title"] = "Tareas del curso";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Tareas del curso</h1>
+    <a class="btn btn-primary" asp-page="Asignar" asp-route-IdAsignacion="@Model.IdAsignacion">Asignar tarea</a>
+</div>
+
+<partial name="_Mensajes" model="Model" />
+
+@if (!Model.SinAsignaciones)
+{
+    <form method="get" class="mb-3">
+        <label class="form-label" for="IdAsignacion">Curso y materia</label>
+        <select class="form-select" id="IdAsignacion" name="IdAsignacion" onchange="this.form.submit()">
+            <option value="">Seleccione...</option>
+            @foreach (var a in Model.Asignaciones)
+            {
+                <option value="@a.IdAsignacionDocente" selected="@(a.IdAsignacionDocente == Model.IdAsignacion)">@a.Etiqueta</option>
+            }
+        </select>
+    </form>
+
+    @if (Model.IdAsignacion is not null && Model.Tareas.Count == 0 && string.IsNullOrEmpty(Model.MensajeError))
+    {
+        <div class="alert alert-info">Este curso todavía no tiene tareas.</div>
+    }
+
+    @foreach (var t in Model.Tareas)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <h2 class="h5 mb-0">@t.Titulo</h2>
+                    <span class="badge @(t.Estado == "Publicada" ? "text-bg-success" : t.Estado == "Anulada" ? "text-bg-danger" : "text-bg-secondary") align-self-start">@t.Estado</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(t.Descripcion))
+                {
+                    <p class="mt-2 mb-1" style="white-space: pre-line">@t.Descripcion</p>
+                }
+                <div class="small text-muted">
+                    Publicada: @Formato.FechaHora(t.FechaPublicacion) - Entrega: <strong>@Formato.FechaHora(t.FechaEntrega)</strong>
+                    - @(t.EsCalificada ? "Calificada" : "No calificada") - @t.Entregas estudiante(s)
+                </div>
+                @if (t.IdArchivo is not null)
+                {
+                    <div class="mt-1"><a asp-page="Index" asp-page-handler="Descargar" asp-route-id="@t.IdArchivo">@t.NombreArchivo</a></div>
+                }
+                @if (t.PuedeModificar)
+                {
+                    <div class="mt-3 d-flex gap-2">
+                        <a class="btn btn-outline-primary btn-sm" asp-page="Editar" asp-route-id="@t.IdTarea">Editar</a>
+                        <form method="post" asp-page-handler="Anular" asp-route-idTarea="@t.IdTarea" asp-route-IdAsignacion="@Model.IdAsignacion"
+                              onsubmit="return confirm('¿Anular esta tarea? Se avisará a los estudiantes del curso.');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Anular</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+}

@@ -1,0 +1,37 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Profesor.MisSolicitudesModel
+@{
+    ViewData["Title"] = "Mis solicitudes";
+}
+
+<h1 class="h3 mb-3">Mis solicitudes</h1>
+
+<partial name="_Mensajes" model="Model" />
+
+@if (Model.Solicitudes.Count == 0)
+{
+    <div class="alert alert-info">No ha enviado solicitudes al Director.</div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var s in Model.Solicitudes)
+        {
+            <div class="list-group-item">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <span class="fw-semibold">@s.TipoTexto</span>
+                    <span class="badge @(s.Estado == "Aprobada" ? "text-bg-success" : s.Estado == "Rechazada" ? "text-bg-danger" : "text-bg-warning")">@s.Estado</span>
+                </div>
+                <div>@s.Detalle</div>
+                <div class="small text-muted">
+                    Enviada el @Formato.FechaHora(s.FechaSolicitud). Motivo: @s.Motivo
+                    @if (s.FechaRespuesta is { } fr) { <span> - Respuesta el @Formato.FechaHora(fr)@(s.Aprobador is null ? "" : " (" + s.Aprobador + ")")</span> }
+                </div>
+                @if (s.Estado == "Aprobada" && s.Tipo == "AsistenciaTardia")
+                {
+                    <a class="btn btn-sm btn-success mt-2" asp-page="/Asistencia/Registrar">Ir a registrar la asistencia</a>
+                }
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,66 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Director.SolicitudesModel
+@{
+    ViewData["Title"] = "Solicitudes de autorización";
+}
+
+<h1 class="h3 mb-3">Solicitudes de autorización</h1>
+
+<partial name="_Mensajes" model="Model" />
+
+<h2 class="h5">Pendientes (@Model.Pendientes.Count)</h2>
+@if (Model.Pendientes.Count == 0)
+{
+    <div class="alert alert-info">No hay solicitudes pendientes.</div>
+}
+@foreach (var s in Model.Pendientes)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div class="fw-semibold">@s.TipoTexto</div>
+                <div class="small text-muted">N.º @s.IdSolicitud - @Formato.FechaHora(s.FechaSolicitud) - @s.Solicitante</div>
+            </div>
+            <div class="mt-1">@s.Detalle</div>
+            <div class="mt-1"><span class="text-muted">Motivo:</span> @s.Motivo</div>
+            @if (s.IdArchivo is not null)
+            {
+                <div class="mt-1"><a asp-page="/Asistencia/Justificar" asp-page-handler="Respaldo" asp-route-id="@s.IdArchivo">Ver respaldo adjunto</a></div>
+            }
+            <form method="post" asp-page-handler="Resolver" class="mt-3">
+                <input type="hidden" name="idSolicitud" value="@s.IdSolicitud" />
+                <div class="row g-2">
+                    <div class="col-12 col-md-6">
+                        <input class="form-control" name="comentario" maxlength="250" placeholder="Comentario (opcional)" aria-label="Comentario" />
+                    </div>
+                    <div class="col-6 col-md-3"><button type="submit" name="decision" value="aprobar" class="btn btn-success w-100">Aprobar</button></div>
+                    <div class="col-6 col-md-3"><button type="submit" name="decision" value="rechazar" class="btn btn-outline-danger w-100">Rechazar</button></div>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<h2 class="h5 mt-4">Historial</h2>
+@if (Model.Historial.Count == 0)
+{
+    <div class="text-muted">Todavía no se respondió ninguna solicitud.</div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var s in Model.Historial)
+        {
+            <div class="list-group-item">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <span class="fw-semibold">@s.TipoTexto</span>
+                    <span class="badge @(s.Estado == "Aprobada" ? "text-bg-success" : "text-bg-danger")">@s.Estado</span>
+                </div>
+                <div class="small">@s.Detalle</div>
+                <div class="small text-muted">Solicitó @s.Solicitante el @Formato.FechaHora(s.FechaSolicitud)
+                    @if (s.FechaRespuesta is { } fr) { <span> - Respondida el @Formato.FechaHora(fr)@(s.Aprobador is null ? "" : " por " + s.Aprobador)</span> }
+                </div>
+            </div>
+        }
+    </div>
+}

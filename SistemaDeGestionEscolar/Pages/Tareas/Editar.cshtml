@@ -1,0 +1,46 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Tareas.EditarModel
+@{
+    ViewData["Title"] = "Editar tarea";
+}
+
+<h1 class="h3 mb-3">Editar tarea</h1>
+
+<partial name="_Mensajes" model="Model" />
+
+@if (Model.Tarea is { PuedeModificar: true } t && Model.Asignacion is { } a)
+{
+    <div class="mb-3"><span class="text-muted">Curso y materia:</span> <strong>@a.Etiqueta</strong></div>
+    <form method="post" class="card card-body">
+        <div class="mb-3">
+            <label class="form-label" for="titulo">Título</label>
+            <input class="form-control" id="titulo" name="Entrada.Titulo" maxlength="150" value="@Model.Entrada.Titulo" required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="descripcion">Descripción (opcional)</label>
+            <textarea class="form-control" id="descripcion" name="Entrada.Descripcion" rows="4" maxlength="1000">@Model.Entrada.Descripcion</textarea>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="entrega">Fecha y hora de entrega</label>
+                <input class="form-control" type="datetime-local" id="entrega" name="Entrada.FechaEntrega"
+                       value="@Model.Entrada.FechaEntrega?.ToString("yyyy-MM-ddTHH:mm")" required />
+            </div>
+            <div class="col-12 col-md-6 d-flex align-items-end">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="calificada" name="Entrada.EsCalificada" value="true" checked="@Model.Entrada.EsCalificada" />
+                    <input type="hidden" name="Entrada.EsCalificada" value="false" />
+                    <label class="form-check-label" for="calificada">La tarea es calificada</label>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            <a class="btn btn-outline-secondary" asp-page="Index" asp-route-IdAsignacion="@t.IdAsignacion">Cancelar</a>
+        </div>
+    </form>
+}
+else
+{
+    <a class="btn btn-outline-secondary" asp-page="Index">Volver a las tareas</a>
+}

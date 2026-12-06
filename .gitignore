@@ -276,6 +276,9 @@ ServiceFabricBackup/
 *.ldf
 *.ndf
 
+# Adjuntos generados por el sistema escolar
+/SistemaDeGestionEscolar/App_Data/
+
 # Business Intelligence projects
 *.rdl.data
 *.bim.layout
