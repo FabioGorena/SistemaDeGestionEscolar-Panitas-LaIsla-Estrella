@@ -1,0 +1,96 @@
+is_global = true
+build_property.TargetFramework = net10.0
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v10.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property.EntryPointFilePath = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.RootNamespace = SistemaDeGestionEscolar
+build_property.RootNamespace = SistemaDeGestionEscolar
+build_property.ProjectDir = D:\reynaldo\Proyectos\SistemaDeGestionEscolar-Panitas-LaIsla-Estrella\SistemaDeGestionEscolar\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.RazorLangVersion = 10.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = D:\reynaldo\Proyectos\SistemaDeGestionEscolar-Panitas-LaIsla-Estrella\SistemaDeGestionEscolar
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 10.0
+build_property.EnableCodeStyleSeverity = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Acceso/Denegado.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjZXNvXERlbmVnYWRvLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Acceso/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjZXNvXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Asistencia/Justificar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQXNpc3RlbmNpYVxKdXN0aWZpY2FyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Asistencia/Registrar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQXNpc3RlbmNpYVxSZWdpc3RyYXIuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Calificaciones/Modificar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2FsaWZpY2FjaW9uZXNcTW9kaWZpY2FyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Director/Solicitudes.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRGlyZWN0b3JcU29saWNpdHVkZXMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Error.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRXJyb3IuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Privacy.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUHJpdmFjeS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Profesor/MisSolicitudes.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUHJvZmVzb3JcTWlzU29saWNpdHVkZXMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Shared/_Mensajes.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcU2hhcmVkXF9NZW5zYWplcy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Shared/_ValidationScriptsPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcU2hhcmVkXF9WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Tareas/Asignar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcVGFyZWFzXEFzaWduYXIuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Tareas/Editar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcVGFyZWFzXEVkaXRhci5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Tareas/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcVGFyZWFzXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/_ViewImports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/_ViewStart.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcX1ZpZXdTdGFydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/reynaldo/Proyectos/SistemaDeGestionEscolar-Panitas-LaIsla-Estrella/SistemaDeGestionEscolar/Pages/Shared/_Layout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcU2hhcmVkXF9MYXlvdXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = b-ip13z84oya
