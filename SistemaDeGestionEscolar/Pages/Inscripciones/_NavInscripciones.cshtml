@@ -1,0 +1,9 @@
+@* Navegación entre las páginas de CU05 y CU06 (Cristhian Bullain). *@
+@{
+    var pagina = ViewContext.RouteData.Values["page"]?.ToString();
+}
+<link rel="stylesheet" href="~/css/inscripciones/inscripciones.css" asp-append-version="true" />
+<nav class="insc-nav" aria-label="Inscripciones">
+    <a asp-page="/Inscripciones/Registrar" aria-current="@(pagina == "/Inscripciones/Registrar" ? "page" : null)">Registrar inscripción (CU05)</a>
+    <a asp-page="/Inscripciones/Buscar" aria-current="@(pagina is "/Inscripciones/Buscar" or "/Inscripciones/Modificar" ? "page" : null)">Modificar inscripción (CU06)</a>
+</nav>

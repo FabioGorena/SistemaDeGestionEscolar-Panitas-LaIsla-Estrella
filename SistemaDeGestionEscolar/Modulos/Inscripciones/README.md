@@ -15,16 +15,20 @@ Modulos/Inscripciones/
   Data/BaseDatosInscripciones.cs Conexión y utilidades ADO.NET (Microsoft.Data.SqlClient)
   Data/InscripcionesRepositorio.cs Catálogos, cupos, paralelos alternativos y constancias
   Controllers/                   Controladores «control» del diagrama de clases y OperadorActual
-  ModuloInscripciones.cs         AddModuloInscripcionesCU05CU06() para Program.cs
+  ModuloInscripciones.cs         Crea los controladores a partir de IConfiguration
 Pages/Inscripciones/             Vistas Razor (Registrar, Constancia, Buscar, Modificar, Historial)
 wwwroot/css/inscripciones/, wwwroot/js/inscripciones/
 ```
 
-Todo el código está en carpetas y espacios de nombres propios para no chocar con los demás
-módulos al integrar ramas. Los únicos archivos compartidos que se tocan son `Program.cs`
-(una línea de registro), `_Layout.cshtml` (una línea con el menú), `SistemaDeGestionEscolar.csproj`
+Para que la integración de ramas no tenga conflictos, el módulo **no modifica `Program.cs` ni
+`_Layout.cshtml`**: las páginas reciben `IConfiguration` (siempre disponible) y crean sus
+controladores con `ModuloInscripciones`, y los estilos propios (prefijo `.insc`) no dependen de
+Bootstrap. Los únicos archivos compartidos que cambian son `SistemaDeGestionEscolar.csproj`
 (paquete `Microsoft.Data.SqlClient` 8.0.0) y `appsettings.json` (cadena `GestionEscolar` y
-`Sesion:IdUsuario`), estos dos últimos con el mismo contenido que la rama de CU07/CU08.
+`Sesion:IdUsuario`), con exactamente el mismo contenido que la rama de CU07/CU08.
+
+Al unir las ramas, agregar al menú del layout los enlaces `/Inscripciones/Registrar`
+(«Registrar inscripción») y `/Inscripciones/Buscar` («Modificar inscripción»).
 
 ## Configuración
 

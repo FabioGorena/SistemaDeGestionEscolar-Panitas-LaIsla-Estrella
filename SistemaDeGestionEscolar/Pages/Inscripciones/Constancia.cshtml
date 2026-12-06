@@ -5,51 +5,53 @@
     var esModificacion = c.Tipo == "Modificacion";
     ViewData["Title"] = esModificacion ? "Constancia de modificación" : "Constancia de inscripción";
 }
-<link rel="stylesheet" href="~/css/inscripciones/inscripciones.css" asp-append-version="true" />
+<div class="insc">
+    <partial name="_NavInscripciones" />
 
-@if (Model.Nueva)
-{
-    <div class="alert alert-success no-imprimir">
-        @(esModificacion ? "Los cambios se guardaron correctamente." : "La inscripción se registró correctamente.")
-        Se emitió la constancia N° <strong>@c.NroConstancia</strong>.
+    @if (Model.Nueva)
+    {
+        <div class="insc-alerta insc-alerta--exito">
+            @(esModificacion ? "Los cambios se guardaron correctamente." : "La inscripción se registró correctamente.")
+            Se emitió la constancia N° <strong>@c.NroConstancia</strong>.
+        </div>
+    }
+
+    <div class="insc-acciones" style="margin: 0 0 1.25rem">
+        <button type="button" class="insc-btn" onclick="window.print()">Imprimir constancia</button>
+        <a asp-page="Historial" asp-route-id="@c.IdInscripcion" class="insc-btn insc-btn--sec">Historial de la inscripción</a>
+        <a asp-page="Registrar" class="insc-btn insc-btn--sec">Nueva inscripción</a>
     </div>
-}
 
-<div class="d-flex gap-2 mb-3 no-imprimir">
-    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir constancia</button>
-    <a asp-page="Modificar" asp-route-id="@c.IdInscripcion" class="btn btn-outline-secondary">Ver inscripción</a>
-    <a asp-page="Historial" asp-route-id="@c.IdInscripcion" class="btn btn-outline-secondary">Historial</a>
-    <a asp-page="Registrar" class="btn btn-outline-secondary">Nueva inscripción</a>
+    @* VistaConstanciaInscripcion *@
+    <article class="constancia">
+        <h1>@(esModificacion ? "CONSTANCIA DE MODIFICACIÓN DE INSCRIPCIÓN" : "CONSTANCIA DE INSCRIPCIÓN")</h1>
+        <p class="subtitulo">Unidad Educativa · Gestión @c.Gestion</p>
+        <dl>
+            <dt>N° de constancia</dt><dd>@c.NroConstancia</dd>
+            <dt>Fecha de emisión</dt><dd>@c.FechaEmision.ToString("dd/MM/yyyy HH:mm")</dd>
+            <dt>N° de inscripción</dt><dd>@c.IdInscripcion</dd>
+            <dt>Estudiante</dt><dd>@c.Nombres @c.Apellidos</dd>
+            <dt>CI</dt><dd>@c.Ci</dd>
+            <dt>Curso y paralelo</dt><dd>@c.CursoParalelo</dd>
+            @if (!string.IsNullOrWhiteSpace(c.Detalle))
+            {
+                <dt>@(esModificacion ? "Cambios realizados" : "Detalle")</dt><dd>@c.Detalle</dd>
+            }
+        </dl>
+        <p style="margin-top: 1.5rem">
+            @if (esModificacion)
+            {
+                <text>Se deja constancia de que la inscripción del estudiante fue actualizada con los datos indicados.</text>
+            }
+            else
+            {
+                <text>Se deja constancia de que el estudiante fue inscrito en el curso y paralelo indicados para la gestión @c.Gestion.</text>
+            }
+        </p>
+        <div class="firmas">
+            <div>Personal administrativo</div>
+            <div>Padre, madre o tutor</div>
+        </div>
+        <p class="verificacion">Código de verificación: @c.CodigoVerificacion</p>
+    </article>
 </div>
-
-<article class="constancia">
-    <h1>@(esModificacion ? "CONSTANCIA DE MODIFICACIÓN DE INSCRIPCIÓN" : "CONSTANCIA DE INSCRIPCIÓN")</h1>
-    <p class="subtitulo">Unidad Educativa · Gestión @c.Gestion</p>
-    <dl>
-        <dt>N° de constancia</dt><dd>@c.NroConstancia</dd>
-        <dt>Fecha de emisión</dt><dd>@c.FechaEmision.ToString("dd/MM/yyyy HH:mm")</dd>
-        <dt>N° de inscripción</dt><dd>@c.IdInscripcion</dd>
-        <dt>Estudiante</dt><dd>@c.Nombres @c.Apellidos</dd>
-        <dt>CI</dt><dd>@c.Ci</dd>
-        <dt>Curso y paralelo</dt><dd>@c.CursoParalelo</dd>
-        @if (!string.IsNullOrWhiteSpace(c.Detalle))
-        {
-            <dt>@(esModificacion ? "Cambios realizados" : "Detalle")</dt><dd>@c.Detalle</dd>
-        }
-    </dl>
-    <p class="mt-4">
-        @if (esModificacion)
-        {
-            <text>Se deja constancia de que la inscripción del estudiante fue actualizada con los datos indicados.</text>
-        }
-        else
-        {
-            <text>Se deja constancia de que el estudiante fue inscrito en el curso y paralelo indicados para la gestión @c.Gestion.</text>
-        }
-    </p>
-    <div class="firmas">
-        <div>Personal administrativo</div>
-        <div>Padre, madre o tutor</div>
-    </div>
-    <p class="verificacion">Código de verificación: @c.CodigoVerificacion</p>
-</article>

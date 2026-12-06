@@ -1,14 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
+using SistemaDeGestionEscolar.Modulos.Inscripciones;
 using SistemaDeGestionEscolar.Modulos.Inscripciones.Controllers;
 using Modelos = SistemaDeGestionEscolar.Modulos.Inscripciones.Models;
 
 namespace SistemaDeGestionEscolar.Pages.Inscripciones;
 
 /// <summary>CU06 - FormularioBuscarInscripcionView.</summary>
-public class BuscarModel(ControladorModificarInscripcion controlador) : PageModel
+public class BuscarModel(IConfiguration configuracion) : PageModel
 {
+    private readonly ControladorModificarInscripcion controlador = new ModuloInscripciones(configuracion).Modificacion;
+
     /// <summary>txtCriterio: CI del estudiante o número de inscripción.</summary>
     [BindProperty(SupportsGet = true)] public string? Criterio { get; set; }
 

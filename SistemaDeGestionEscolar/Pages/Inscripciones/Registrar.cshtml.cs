@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
+using SistemaDeGestionEscolar.Modulos.Inscripciones;
 using SistemaDeGestionEscolar.Modulos.Inscripciones.Controllers;
 using SistemaDeGestionEscolar.Modulos.Inscripciones.Data;
 using Modelos = SistemaDeGestionEscolar.Modulos.Inscripciones.Models;
@@ -8,9 +9,12 @@ using Modelos = SistemaDeGestionEscolar.Modulos.Inscripciones.Models;
 namespace SistemaDeGestionEscolar.Pages.Inscripciones;
 
 /// <summary>CU05 - FormularioRegistrarInscripcionView y VistaParalelosAlternativos.</summary>
-public class RegistrarModel(ControladorRegistrarInscripcion controlador, InscripcionesRepositorio repositorio)
-    : PageModel
+public class RegistrarModel(IConfiguration configuracion) : PageModel
 {
+    private readonly ModuloInscripciones modulo = new(configuracion);
+    private ControladorRegistrarInscripcion controlador => modulo.Registro;
+    private InscripcionesRepositorio repositorio => modulo.Repositorio;
+
     [BindProperty] public Modelos.Estudiante Estudiante { get; set; } = new();
     [BindProperty] public Modelos.Inscripcion Inscripcion { get; set; } = new();
 

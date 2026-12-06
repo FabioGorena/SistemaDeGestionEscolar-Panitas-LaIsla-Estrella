@@ -4,161 +4,153 @@
     ViewData["Title"] = "Modificar inscripción";
     var a = Model.Actual;
 }
-<link rel="stylesheet" href="~/css/inscripciones/inscripciones.css" asp-append-version="true" />
-
-<div class="insc-encabezado">
-    <p class="insc-cu">CU06 · Gestión de inscripciones</p>
-    <h1 class="h3 mb-1">Modificar inscripción @(a is null ? "" : $"N° {a.IdInscripcion}")</h1>
-    @if (a is not null)
-    {
-        <p class="text-muted mb-0">
-            @a.Nombres @a.Apellidos · Gestión @a.Gestion · @a.Curso "@a.Paralelo" (@a.Turno) ·
-            Estado <strong>@a.Estado</strong> · Inscrito el @a.FechaInscripcion.ToString("dd/MM/yyyy")
-        </p>
-    }
-</div>
-
-@if (Model.SinConexion)
-{
-    <div class="alert alert-danger">
-        No se pudo conectar con la base de datos. Revise <code>ConnectionStrings:GestionEscolar</code> en <code>appsettings.json</code>.
-    </div>
-}
-
-@if (a is not null && !a.EsModificable)
-{
-    <div class="alert alert-warning">
-        Esta inscripción está <strong>@a.Estado</strong>. Solo se pueden modificar inscripciones pendientes o activas.
-    </div>
-    <a asp-page="Buscar" class="btn btn-outline-secondary">Volver a la búsqueda</a>
-    <a asp-page="Historial" asp-route-id="@a.IdInscripcion" class="btn btn-outline-secondary">Ver historial</a>
-}
-else if (a is not null)
-{
-    <form method="post" novalidate
-          onsubmit="return confirm('¿Confirma guardar los cambios de esta inscripción? Se emitirá una constancia de modificación.');">
-        <div asp-validation-summary="ModelOnly" class="alert alert-danger insc-errores" role="alert"></div>
-
-        @if (Model.Alternativos.Count > 0)
+<div class="insc">
+    <partial name="_NavInscripciones" />
+    <div class="insc-encabezado">
+        <p class="insc-cu">CU06 · Gestión de inscripciones</p>
+        <h1>Modificar inscripción @(a is null ? "" : $"N° {a.IdInscripcion}")</h1>
+        @if (a is not null)
         {
-            <section class="card border-warning mb-4">
-                <div class="card-body">
-                    <h2 class="h6">Paralelos alternativos disponibles</h2>
-                    <p class="small text-muted">Elija uno para guardar los cambios con ese paralelo.</p>
-                    <div class="d-flex flex-wrap gap-2">
+            <p class="insc-sub">
+                @a.Nombres @a.Apellidos · Gestión @a.Gestion · @a.Curso "@a.Paralelo" (@a.Turno) ·
+                Estado <strong>@a.Estado</strong> · Inscrito el @a.FechaInscripcion.ToString("dd/MM/yyyy")
+            </p>
+        }
+    </div>
+
+    @if (Model.SinConexion)
+    {
+        <div class="insc-alerta insc-alerta--error">
+            No se pudo conectar con la base de datos. Revise <code>ConnectionStrings:GestionEscolar</code> en <code>appsettings.json</code>.
+        </div>
+    }
+
+    @if (a is not null && !a.EsModificable)
+    {
+        <div class="insc-alerta insc-alerta--aviso">
+            Esta inscripción está <strong>@a.Estado</strong>. Solo se pueden modificar inscripciones pendientes o activas.
+        </div>
+        <div class="insc-acciones">
+            <a asp-page="Buscar" class="insc-btn insc-btn--sec">Volver a la búsqueda</a>
+            <a asp-page="Historial" asp-route-id="@a.IdInscripcion" class="insc-btn insc-btn--sec">Ver historial</a>
+        </div>
+    }
+    else if (a is not null)
+    {
+        <form method="post" novalidate
+              onsubmit="return confirm('¿Confirma guardar los cambios de esta inscripción? Se emitirá una constancia de modificación.');">
+            <div asp-validation-summary="ModelOnly" class="insc-alerta insc-alerta--error" role="alert"></div>
+
+            @if (Model.Alternativos.Count > 0)
+            {
+                <section class="insc-tarjeta" style="margin-bottom: 1.25rem">
+                    <h2>Paralelos alternativos disponibles</h2>
+                    <p class="insc-sub">Elija uno para guardar los cambios con ese paralelo.</p>
+                    <div class="insc-alternativos">
                         @foreach (var p in Model.Alternativos)
                         {
-                            <button type="submit" class="btn btn-outline-primary" asp-page-handler="UsarParalelo"
+                            <button type="submit" class="insc-btn insc-btn--sec" asp-page-handler="UsarParalelo"
                                     asp-route-id="@a.IdInscripcion" name="paraleloAlternativo" value="@p.IdParalelo">
                                 Paralelo @p.Nombre · @p.CuposDisponibles cupo(s)
                             </button>
                         }
                     </div>
-                </div>
-            </section>
-        }
+                </section>
+            }
 
-        <div class="row g-4">
-            <section class="col-lg-7">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h2 class="h5 mb-3">Datos del estudiante</h2>
-                        <div class="row g-3">
-                            <div class="col-sm-6">
-                                <label asp-for="Estudiante.Ci" class="form-label">CI *</label>
-                                <input asp-for="Estudiante.Ci" class="form-control" />
-                                <span asp-validation-for="Estudiante.Ci" class="text-danger small"></span>
-                            </div>
-                            <div class="col-sm-6">
-                                <label asp-for="Estudiante.FechaNacimiento" class="form-label">Fecha de nacimiento</label>
-                                <input asp-for="Estudiante.FechaNacimiento" type="date" class="form-control" />
-                                <span asp-validation-for="Estudiante.FechaNacimiento" class="text-danger small"></span>
-                            </div>
-                            <div class="col-sm-6">
-                                <label asp-for="Estudiante.Nombres" class="form-label">Nombres *</label>
-                                <input asp-for="Estudiante.Nombres" class="form-control" />
-                                <span asp-validation-for="Estudiante.Nombres" class="text-danger small"></span>
-                            </div>
-                            <div class="col-sm-6">
-                                <label asp-for="Estudiante.Apellidos" class="form-label">Apellidos *</label>
-                                <input asp-for="Estudiante.Apellidos" class="form-control" />
-                                <span asp-validation-for="Estudiante.Apellidos" class="text-danger small"></span>
-                            </div>
-                            <div class="col-sm-6">
-                                <label asp-for="Estudiante.Telefono" class="form-label">Teléfono</label>
-                                <input asp-for="Estudiante.Telefono" class="form-control" />
-                                <span asp-validation-for="Estudiante.Telefono" class="text-danger small"></span>
-                            </div>
-                            <div class="col-sm-6">
-                                <label asp-for="IdParalelo" class="form-label">Paralelo (@a.Curso) *</label>
-                                <select asp-for="IdParalelo" class="form-select">
-                                    @foreach (var p in Model.Paralelos)
-                                    {
-                                        var actual = p.IdParalelo == a.IdParalelo;
-                                        <option value="@p.IdParalelo">
-                                            @p.Nombre — @(actual ? "paralelo actual" : $"{p.CuposDisponibles} de {p.CupoMaximo} cupos libres")
-                                        </option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="col-12">
-                                <label asp-for="Estudiante.Direccion" class="form-label">Dirección</label>
-                                <input asp-for="Estudiante.Direccion" class="form-control" />
-                                <span asp-validation-for="Estudiante.Direccion" class="text-danger small"></span>
-                            </div>
+            <div class="insc-grid">
+                <section class="insc-tarjeta">
+                    <h2>Datos del estudiante</h2>
+                    <div class="insc-campos">
+                        <div class="insc-campo">
+                            <label asp-for="Estudiante.Ci">CI *</label>
+                            <input asp-for="Estudiante.Ci" />
+                            <span asp-validation-for="Estudiante.Ci"></span>
+                        </div>
+                        <div class="insc-campo">
+                            <label asp-for="Estudiante.FechaNacimiento">Fecha de nacimiento</label>
+                            <input asp-for="Estudiante.FechaNacimiento" type="date" />
+                            <span asp-validation-for="Estudiante.FechaNacimiento"></span>
+                        </div>
+                        <div class="insc-campo">
+                            <label asp-for="Estudiante.Nombres">Nombres *</label>
+                            <input asp-for="Estudiante.Nombres" />
+                            <span asp-validation-for="Estudiante.Nombres"></span>
+                        </div>
+                        <div class="insc-campo">
+                            <label asp-for="Estudiante.Apellidos">Apellidos *</label>
+                            <input asp-for="Estudiante.Apellidos" />
+                            <span asp-validation-for="Estudiante.Apellidos"></span>
+                        </div>
+                        <div class="insc-campo">
+                            <label asp-for="Estudiante.Telefono">Teléfono</label>
+                            <input asp-for="Estudiante.Telefono" />
+                            <span asp-validation-for="Estudiante.Telefono"></span>
+                        </div>
+                        <div class="insc-campo">
+                            <label asp-for="IdParalelo">Paralelo (@a.Curso) *</label>
+                            <select asp-for="IdParalelo">
+                                @foreach (var p in Model.Paralelos)
+                                {
+                                    <option value="@p.IdParalelo">
+                                        @p.Nombre — @(p.IdParalelo == a.IdParalelo ? "paralelo actual" : $"{p.CuposDisponibles} de {p.CupoMaximo} cupos libres")
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="insc-campo insc-campo--ancho">
+                            <label asp-for="Estudiante.Direccion">Dirección</label>
+                            <input asp-for="Estudiante.Direccion" />
+                            <span asp-validation-for="Estudiante.Direccion"></span>
                         </div>
                     </div>
-                </div>
-            </section>
+                </section>
 
-            <section class="col-lg-5">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h2 class="h5 mb-3">Tutor principal</h2>
-                        @if (a.Tutor is null)
-                        {
-                            <p class="text-muted">El estudiante no tiene un tutor vinculado.</p>
-                        }
-                        else
-                        {
-                            <input type="hidden" asp-for="Tutor!.IdTutor" />
-                            <p class="small text-muted">CI @a.Tutor.Ci · @a.Tutor.Parentesco</p>
-                            <div class="row g-3">
-                                <div class="col-sm-6">
-                                    <label asp-for="Tutor!.Nombres" class="form-label">Nombres *</label>
-                                    <input asp-for="Tutor!.Nombres" class="form-control" />
-                                    <span asp-validation-for="Tutor!.Nombres" class="text-danger small"></span>
-                                </div>
-                                <div class="col-sm-6">
-                                    <label asp-for="Tutor!.Apellidos" class="form-label">Apellidos *</label>
-                                    <input asp-for="Tutor!.Apellidos" class="form-control" />
-                                    <span asp-validation-for="Tutor!.Apellidos" class="text-danger small"></span>
-                                </div>
-                                <div class="col-sm-6">
-                                    <label asp-for="Tutor!.Telefono" class="form-label">Teléfono</label>
-                                    <input asp-for="Tutor!.Telefono" class="form-control" />
-                                    <span asp-validation-for="Tutor!.Telefono" class="text-danger small"></span>
-                                </div>
-                                <div class="col-sm-6">
-                                    <label asp-for="Tutor!.Correo" class="form-label">Correo</label>
-                                    <input asp-for="Tutor!.Correo" type="email" class="form-control" />
-                                    <span asp-validation-for="Tutor!.Correo" class="text-danger small"></span>
-                                </div>
+                <section class="insc-tarjeta">
+                    <h2>Tutor principal</h2>
+                    @if (a.Tutor is null)
+                    {
+                        <p class="insc-sub">El estudiante no tiene un tutor vinculado.</p>
+                    }
+                    else
+                    {
+                        <input type="hidden" asp-for="Tutor!.IdTutor" />
+                        <p class="insc-ayuda">CI @a.Tutor.Ci · @a.Tutor.Parentesco</p>
+                        <div class="insc-campos">
+                            <div class="insc-campo">
+                                <label asp-for="Tutor!.Nombres">Nombres *</label>
+                                <input asp-for="Tutor!.Nombres" />
+                                <span asp-validation-for="Tutor!.Nombres"></span>
                             </div>
-                        }
-                    </div>
-                </div>
-            </section>
-        </div>
+                            <div class="insc-campo">
+                                <label asp-for="Tutor!.Apellidos">Apellidos *</label>
+                                <input asp-for="Tutor!.Apellidos" />
+                                <span asp-validation-for="Tutor!.Apellidos"></span>
+                            </div>
+                            <div class="insc-campo">
+                                <label asp-for="Tutor!.Telefono">Teléfono</label>
+                                <input asp-for="Tutor!.Telefono" />
+                                <span asp-validation-for="Tutor!.Telefono"></span>
+                            </div>
+                            <div class="insc-campo">
+                                <label asp-for="Tutor!.Correo">Correo</label>
+                                <input asp-for="Tutor!.Correo" type="email" />
+                                <span asp-validation-for="Tutor!.Correo"></span>
+                            </div>
+                        </div>
+                    }
+                </section>
+            </div>
 
-        <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-primary">Guardar cambios</button>
-            <a asp-page="Buscar" class="btn btn-outline-secondary">Cancelar</a>
-            <a asp-page="Historial" asp-route-id="@a.IdInscripcion" class="btn btn-link ms-auto">Ver historial de cambios</a>
-        </div>
-    </form>
-}
-else if (!Model.SinConexion)
-{
-    <div class="alert alert-warning">No se encontró la inscripción.</div>
-}
+            <div class="insc-acciones">
+                <button type="submit" class="insc-btn">Guardar cambios</button>
+                <a asp-page="Buscar" class="insc-btn insc-btn--sec">Cancelar</a>
+                <a asp-page="Historial" asp-route-id="@a.IdInscripcion" class="insc-derecha">Ver historial de cambios</a>
+            </div>
+        </form>
+    }
+    else if (!Model.SinConexion)
+    {
+        <div class="insc-alerta insc-alerta--aviso">No se encontró la inscripción.</div>
+    }
+</div>

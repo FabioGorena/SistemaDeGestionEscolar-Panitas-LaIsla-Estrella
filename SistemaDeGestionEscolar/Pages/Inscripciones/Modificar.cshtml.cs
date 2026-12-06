@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
+using SistemaDeGestionEscolar.Modulos.Inscripciones;
 using SistemaDeGestionEscolar.Modulos.Inscripciones.Controllers;
 using SistemaDeGestionEscolar.Modulos.Inscripciones.Data;
 using Modelos = SistemaDeGestionEscolar.Modulos.Inscripciones.Models;
@@ -8,9 +9,12 @@ using Modelos = SistemaDeGestionEscolar.Modulos.Inscripciones.Models;
 namespace SistemaDeGestionEscolar.Pages.Inscripciones;
 
 /// <summary>CU06 - FormularioModificarInscripcionView.</summary>
-public class ModificarModel(ControladorModificarInscripcion controlador, InscripcionesRepositorio repositorio)
-    : PageModel
+public class ModificarModel(IConfiguration configuracion) : PageModel
 {
+    private readonly ModuloInscripciones modulo = new(configuracion);
+    private ControladorModificarInscripcion controlador => modulo.Modificacion;
+    private InscripcionesRepositorio repositorio => modulo.Repositorio;
+
     public Modelos.InscripcionActual? Actual { get; private set; }
 
     [BindProperty] public Modelos.Estudiante Estudiante { get; set; } = new();

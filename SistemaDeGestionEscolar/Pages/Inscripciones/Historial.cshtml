@@ -4,66 +4,67 @@
     var i = Model.Inscripcion;
     ViewData["Title"] = "Historial de inscripción";
 }
-<link rel="stylesheet" href="~/css/inscripciones/inscripciones.css" asp-append-version="true" />
-
-<div class="insc-encabezado">
-    <p class="insc-cu">CU06 · Gestión de inscripciones</p>
-    <h1 class="h3 mb-1">Historial de la inscripción N° @i.IdInscripcion</h1>
-    <p class="text-muted mb-0">
-        @i.Nombres @i.Apellidos (CI @i.Ci) · Gestión @i.Gestion · @i.Curso "@i.Paralelo" (@i.Turno) · Estado @i.Estado
-    </p>
-</div>
-
-<div class="d-flex gap-2 mb-4">
-    @if (i.EsModificable)
-    {
-        <a asp-page="Modificar" asp-route-id="@i.IdInscripcion" class="btn btn-primary">Modificar</a>
-    }
-    <a asp-page="Buscar" class="btn btn-outline-secondary">Volver a la búsqueda</a>
-</div>
-
-<h2 class="h5">Cambios registrados</h2>
-@if (Model.Cambios.Count == 0)
-{
-    <p class="text-muted">Esta inscripción no tiene cambios registrados.</p>
-}
-else
-{
-    <div class="table-responsive mb-4">
-        <table class="table table-sm insc-tabla">
-            <thead>
-                <tr><th>Fecha y hora</th><th>Usuario responsable</th><th>Campo</th><th>Valor anterior</th><th>Valor nuevo</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var c in Model.Cambios)
-                {
-                    <tr>
-                        <td class="text-nowrap">@c.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
-                        <td>@c.UsuarioResponsable</td>
-                        <td>@c.CampoModificado</td>
-                        <td class="insc-cambio-antes">@c.ValorAnterior</td>
-                        <td class="insc-cambio-despues">@c.ValorNuevo</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<div class="insc">
+    <partial name="_NavInscripciones" />
+    <div class="insc-encabezado">
+        <p class="insc-cu">CU06 · Gestión de inscripciones</p>
+        <h1>Historial de la inscripción N° @i.IdInscripcion</h1>
+        <p class="insc-sub">
+            @i.Nombres @i.Apellidos (CI @i.Ci) · Gestión @i.Gestion · @i.Curso "@i.Paralelo" (@i.Turno) · Estado @i.Estado
+        </p>
     </div>
-}
 
-<h2 class="h5">Constancias emitidas</h2>
-@if (Model.Constancias.Count == 0)
-{
-    <p class="text-muted">No hay constancias emitidas.</p>
-}
-else
-{
-    <ul class="list-group" style="max-width: 640px">
-        @foreach (var c in Model.Constancias)
+    <div class="insc-acciones" style="margin: 0 0 1.25rem">
+        @if (i.EsModificable)
         {
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-                <span>@c.Numero · @(c.Tipo == "Modificacion" ? "Modificación" : "Inscripción") · @c.Fecha.ToString("dd/MM/yyyy HH:mm")</span>
-                <a asp-page="Constancia" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Ver / imprimir</a>
-            </li>
+            <a asp-page="Modificar" asp-route-id="@i.IdInscripcion" class="insc-btn">Modificar</a>
         }
-    </ul>
-}
+        <a asp-page="Buscar" class="insc-btn insc-btn--sec">Volver a la búsqueda</a>
+    </div>
+
+    <h2>Cambios registrados</h2>
+    @if (Model.Cambios.Count == 0)
+    {
+        <p class="insc-sub">Esta inscripción no tiene cambios registrados.</p>
+    }
+    else
+    {
+        <div class="insc-tabla-contenedor">
+            <table class="insc-tabla">
+                <thead>
+                    <tr><th>Fecha y hora</th><th>Usuario responsable</th><th>Campo</th><th>Valor anterior</th><th>Valor nuevo</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Cambios)
+                    {
+                        <tr>
+                            <td>@c.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@c.UsuarioResponsable</td>
+                            <td>@c.CampoModificado</td>
+                            <td class="insc-antes">@c.ValorAnterior</td>
+                            <td class="insc-despues">@c.ValorNuevo</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <h2>Constancias emitidas</h2>
+    @if (Model.Constancias.Count == 0)
+    {
+        <p class="insc-sub">No hay constancias emitidas.</p>
+    }
+    else
+    {
+        <ul class="insc-lista">
+            @foreach (var c in Model.Constancias)
+            {
+                <li>
+                    <span>@c.Numero · @(c.Tipo == "Modificacion" ? "Modificación" : "Inscripción") · @c.Fecha.ToString("dd/MM/yyyy HH:mm")</span>
+                    <a asp-page="Constancia" asp-route-id="@c.Id" class="insc-btn insc-btn--sec insc-btn--peq">Ver / imprimir</a>
+                </li>
+            }
+        </ul>
+    }
+</div>
