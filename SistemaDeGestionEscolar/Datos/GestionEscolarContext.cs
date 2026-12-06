@@ -41,6 +41,7 @@ public class GestionEscolarContext(DbContextOptions<GestionEscolarContext> opcio
     public DbSet<ArchivoAdjunto> ArchivosAdjuntos => Set<ArchivoAdjunto>();
     public DbSet<SolicitudAutorizacion> Solicitudes => Set<SolicitudAutorizacion>();
     public DbSet<ParametroAsistencia> ParametrosAsistencia => Set<ParametroAsistencia>();
+    public DbSet<Boleta> Boletas => Set<Boleta>();
 
     // Vistas (sin clave)
     public DbSet<PromedioMateriaPeriodo> PromediosMateriaPeriodo => Set<PromedioMateriaPeriodo>();
@@ -216,6 +217,7 @@ public class GestionEscolarContext(DbContextOptions<GestionEscolarContext> opcio
         mb.Entity<SolicitudAutorizacion>(e =>
         {
             e.ToTable("SolicitudAutorizacion"); e.HasKey(x => x.IdSolicitud);
+            e.Property(x => x.Estado).IsConcurrencyToken();
             e.Property(x => x.FechaSolicitud).HasColumnType("datetime2(0)");
             e.Property(x => x.FechaRespuesta).HasColumnType("datetime2(0)");
             e.HasOne(x => x.UsuarioSolicitante).WithMany().HasForeignKey(x => x.IdUsuarioSolicitante);
@@ -227,6 +229,19 @@ public class GestionEscolarContext(DbContextOptions<GestionEscolarContext> opcio
         mb.Entity<ParametroAsistencia>(e => { e.ToTable("ParametroAsistencia"); e.HasKey(x => x.IdParametro); });
 
         // ---- Vistas ----
+        mb.Entity<Boleta>(e =>
+        {
+            e.ToTable("Boleta");
+            e.HasKey(x => x.IdBoleta);
+            e.Property(x => x.PromedioGeneral).HasPrecision(5, 2);
+            e.HasMany(x => x.Detalles).WithOne().HasForeignKey(x => x.IdBoleta);
+        });
+        mb.Entity<DetalleBoleta>(e =>
+        {
+            e.ToTable("DetalleBoleta");
+            e.HasKey(x => x.IdDetalleBoleta);
+            e.Property(x => x.NotaFinal).HasPrecision(5, 2);
+        });
         mb.Entity<PromedioMateriaPeriodo>(e =>
         {
             e.HasNoKey(); e.ToView("vw_PromedioMateriaPeriodo");

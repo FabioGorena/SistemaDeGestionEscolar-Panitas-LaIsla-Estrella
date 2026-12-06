@@ -17,6 +17,7 @@ public record ResultadoModificacion(bool Aplicada, string Estudiante, string Mat
     decimal NotaNueva, decimal? PromedioNuevo, int? IdSolicitud);
 
 public record ItemSeleccion(int Id, string Texto);
+public record NotaListado(int Id, int IdInscripcion, string Estudiante, string Evaluacion, decimal Nota, bool Cerrado);
 
 /// <summary>UC2 - Modificar calificación.</summary>
 public class ModificacionCalificacionService(
@@ -44,6 +45,29 @@ public class ModificacionCalificacionService(
         var asignacion = await contexto.AsignacionPropiaAsync(idPersona, idAsignacion, ct);
         var inscritos = await contexto.InscritosActivosAsync(asignacion.IdParalelo, asignacion.IdGestion, ct);
         return inscritos.Select(i => new ItemSeleccion(i.IdInscripcion, i.Estudiante.Persona.ApellidosNombres)).ToList();
+    }
+
+    public async Task<List<NotaListado>> BuscarAsync(int persona, int idAsignacion, int idPeriodo, string? estudiante,
+        string? evaluacion, CancellationToken ct)
+    {
+        var asignacion = await contexto.AsignacionPropiaAsync(persona, idAsignacion, ct);
+        var periodo = await db.Periodos.AsNoTracking().SingleOrDefaultAsync(p => p.IdPeriodo == idPeriodo
+            && p.IdGestion == asignacion.IdGestion, ct)
+            ?? throw new ErrorNegocio("El periodo no corresponde a la asignación.");
+        var notas = db.Calificaciones.AsNoTracking().Where(c => c.IdPeriodo == idPeriodo
+            && c.AsignacionDocente.IdMateria == asignacion.IdMateria && c.AsignacionDocente.IdParalelo == asignacion.IdParalelo
+            && c.AsignacionDocente.IdGestion == asignacion.IdGestion && c.Inscripcion.Estado == "Activa");
+        if (estudiante?.Trim() is { Length: > 0 } texto)
+            notas = notas.Where(c => (c.Inscripcion.Estudiante.Persona.Apellidos + " " + c.Inscripcion.Estudiante.Persona.Nombres).Contains(texto)
+                || (c.Inscripcion.Estudiante.Persona.Nombres + " " + c.Inscripcion.Estudiante.Persona.Apellidos).Contains(texto)
+                || c.Inscripcion.Estudiante.Persona.Ci.Contains(texto));
+        if (evaluacion?.Trim() is { Length: > 0 } nombre)
+            notas = notas.Where(c => c.Descripcion.Contains(nombre));
+        return await notas.OrderBy(c => c.Inscripcion.Estudiante.Persona.Apellidos)
+            .ThenBy(c => c.Inscripcion.Estudiante.Persona.Nombres).ThenByDescending(c => c.FechaRegistro)
+            .Select(c => new NotaListado(c.IdCalificacion, c.IdInscripcion,
+                c.Inscripcion.Estudiante.Persona.Apellidos + ", " + c.Inscripcion.Estudiante.Persona.Nombres,
+                c.Descripcion, c.Nota, periodo.Estado == "Cerrado")).ToListAsync(ct);
     }
 
     /// <summary>Notas del estudiante en la materia y periodo, con historial y promedio actual.</summary>
@@ -173,12 +197,7 @@ public class ModificacionCalificacionService(
     private async Task<(Calificacion Cal, decimal Nota, string Motivo)> PrepararAsync(int idPersona, int idCalificacion,
         string? notaTexto, string? motivo, CancellationToken ct)
     {
-        if (!Formato.TryNota(notaTexto, out var nota))
-            throw new ErrorNegocio("La nota debe ser un número entre 1 y 100.");
-        if (nota < 1 || nota > 100)
-            throw new ErrorNegocio("La nota está fuera del rango permitido: debe estar entre 1 y 100.");
-        if (Math.Round(nota, 2) != nota)
-            throw new ErrorNegocio("La nota admite como máximo dos decimales.");
+        var nota = NotaEntera.Validar(notaTexto);
 
         var motivoLimpio = (motivo ?? string.Empty).Trim();
         if (motivoLimpio.Length == 0)
@@ -200,6 +219,10 @@ public class ModificacionCalificacionService(
         var dicta = await db.AsignacionesDocentes.AnyAsync(x => x.IdDocente == idPersona && x.Estado == "Vigente"
             && x.IdMateria == a.IdMateria && x.IdParalelo == a.IdParalelo && x.IdGestion == a.IdGestion, ct);
         if (!dicta) throw new ErrorNegocio("Solo puede modificar calificaciones de las materias que dicta.");
+        if (cal.Estado == "Borrador" && await db.Solicitudes.AnyAsync(s => s.IdCalificacion == idCalificacion
+            && s.Tipo == "ModificarNota" && s.ValorPropuesto != null
+            && s.ValorPropuesto.StartsWith(RegistroCalificacionesService.PrefijoAlta), ct))
+            throw new ErrorNegocio("Esta nota pertenece a una solicitud de registro y todavía no se ha publicado.");
 
         if (nota == cal.Nota) throw new ErrorNegocio("La nueva nota es igual a la nota actual.");
         return (cal, nota, motivoLimpio);

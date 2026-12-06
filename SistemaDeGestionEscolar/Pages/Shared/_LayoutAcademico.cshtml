@@ -1,0 +1,83 @@
+@inject UsuarioActual Usuario
+@inject IReloj Reloj
+@{
+    var pagina = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    var titulo = ViewData["Title"]?.ToString();
+    var iniciales = string.Concat(Usuario.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(n => n[0])).ToUpperInvariant();
+    var enlaces = new List<(string Ruta, string Texto, string Icono)> { ("/Index", "Resumen académico", "▦") };
+    if (Usuario.EsProfesor)
+    {
+        enlaces.Add(("/Calificaciones/Registrar", "Registrar calificaciones", "▤"));
+        enlaces.Add(("/Calificaciones/Modificar", "Modificar calificaciones", "✎"));
+        enlaces.Add(("/Tareas/Index", "Tareas", "▣"));
+        enlaces.Add(("/Asistencia/Registrar", "Asistencia", "◷"));
+        enlaces.Add(("/Asistencia/Justificar", "Justificaciones", "▧"));
+        enlaces.Add(("/Profesor/MisSolicitudes", "Mis solicitudes", "✓"));
+    }
+    if (Usuario.EsDirector)
+    {
+        enlaces.Add(("/Director/Solicitudes", "Autorizaciones", "✓"));
+        enlaces.Add(("/Asistencia/Justificar", "Historial de asistencia", "◷"));
+    }
+    if (Usuario.EsProfesor || Usuario.EsDirector)
+        enlaces.Add(("/Reportes/Rendimiento", "Reportes de rendimiento", "▥"));
+    if (Usuario.EsSecretaria)
+        enlaces.Add(("/Secretaria/Boleta", "Boletas de calificaciones", "▤"));
+}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@titulo · Sistema de Gestión Escolar</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/academico.css" asp-append-version="true" />
+</head>
+<body class="academico">
+    <aside class="academico-menu">
+        <a class="academico-marca" asp-page="/Index">
+            <span class="academico-emblema" aria-hidden="true">◇</span>
+            <span><strong>SGE</strong><small>Sistema de Gestión Escolar</small></span>
+        </a>
+        <button class="academico-menu-toggle btn btn-sm btn-outline-light" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navegacion-academica" aria-controls="navegacion-academica" aria-expanded="false">Menú</button>
+        <nav id="navegacion-academica" class="collapse academico-enlaces" aria-label="Gestión académica">
+            <p class="academico-menu-titulo">Gestión académica</p>
+            @foreach (var enlace in enlaces)
+            {
+                var activo = pagina == enlace.Ruta;
+                <a class="@(activo ? "activo" : null)" aria-current="@(activo ? "page" : null)" asp-page="@enlace.Ruta">
+                    <span class="academico-icono" aria-hidden="true">@enlace.Icono</span>@enlace.Texto
+                </a>
+            }
+        </nav>
+    </aside>
+    <div class="academico-principal">
+        <header class="academico-encabezado">
+            <div>
+                <div class="academico-contexto">Gestión académica / @(ViewData["Seccion"] ?? titulo)</div>
+                <h1>@titulo</h1>
+            </div>
+            <div class="academico-cuenta">
+                @if (ViewData["Gestion"] is int gestion) { <span class="academico-gestion">Gestión @gestion</span> }
+                <span class="academico-avatar" aria-hidden="true">@iniciales</span>
+                <div><strong>@Usuario.Nombre</strong><small>@Usuario.Rol</small></div>
+                <form method="post" asp-page="/Acceso/Index" asp-page-handler="Salir">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Cambiar usuario</button>
+                </form>
+            </div>
+        </header>
+        <main class="academico-contenido">
+            @if (Reloj.EsSimulado)
+            {
+                <p class="alert alert-warning py-2 small">Reloj simulado · @Formato.FechaHora(Reloj.Ahora)</p>
+            }
+            @RenderBody()
+        </main>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

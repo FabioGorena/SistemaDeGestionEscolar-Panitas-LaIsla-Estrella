@@ -33,6 +33,11 @@ public class SolicitudAutorizacionService(
     public Task<int> ContarPendientesAsync(CancellationToken ct = default) =>
         db.Solicitudes.CountAsync(s => s.Estado == "Pendiente", ct);
 
+    public Task<Dictionary<string, int>> ContarPorEstadoAsync(CancellationToken ct = default) =>
+        db.Solicitudes.AsNoTracking().GroupBy(s => s.Estado)
+            .Select(g => new { Estado = g.Key, Cantidad = g.Count() })
+            .ToDictionaryAsync(g => g.Estado, g => g.Cantidad, ct);
+
     /// <summary>Lista las solicitudes (todas para el Director, o solo las propias si se indica el solicitante).</summary>
     public async Task<List<SolicitudVista>> ListarAsync(int? idUsuarioSolicitante, string? estado, int maximo = 100, CancellationToken ct = default)
     {
@@ -56,7 +61,7 @@ public class SolicitudAutorizacionService(
         foreach (var s in filas)
         {
             var (detalle, idArchivo) = await DetalleAsync(s.Tipo, s.ValorPropuesto, s.IdCalificacion, s.IdSesionClase, s.IdJustificacion, ct);
-            lista.Add(new SolicitudVista(s.IdSolicitud, s.Tipo, TextoTipo(s.Tipo), s.Solicitante, s.FechaSolicitud, s.Motivo, s.Estado,
+            lista.Add(new SolicitudVista(s.IdSolicitud, s.Tipo, TextoTipo(s.Tipo, s.ValorPropuesto), s.Solicitante, s.FechaSolicitud, s.Motivo, s.Estado,
                 s.FechaRespuesta, s.Aprobador, detalle, idArchivo));
         }
         return lista;
@@ -75,6 +80,8 @@ public class SolicitudAutorizacionService(
                         Estudiante = x.Inscripcion.Estudiante.Persona.Apellidos + ", " + x.Inscripcion.Estudiante.Persona.Nombres,
                         Materia = x.AsignacionDocente.Materia.Nombre, Periodo = x.Periodo.Nombre, x.Nota, x.Descripcion
                     }).FirstOrDefaultAsync(ct);
+                if (c is not null && EsAlta(valor))
+                    return ($"{c.Estudiante} - {c.Materia}, {c.Periodo} ({c.Descripcion}): publicar nota {Formato.Nota(c.Nota)}", null);
                 return c is null ? ("Calificación no encontrada", null)
                     : ($"{c.Estudiante} - {c.Materia}, {c.Periodo} ({c.Descripcion}): nota actual {Formato.Nota(c.Nota)}, nota propuesta {valor}", null);
             }
@@ -122,6 +129,7 @@ public class SolicitudAutorizacionService(
     public async Task ResolverAsync(int idDirector, int idSolicitud, bool aprobar, string? comentario, CancellationToken ct = default)
     {
         var comentarioLimpio = string.IsNullOrWhiteSpace(comentario) ? null : comentario.Trim();
+        if (!aprobar && comentarioLimpio is null) throw new ErrorNegocio("Indique el motivo del rechazo.");
         if (comentarioLimpio is { Length: > 250 }) throw new ErrorNegocio("El comentario no puede superar los 250 caracteres.");
 
         var solicitud = await db.Solicitudes.FirstOrDefaultAsync(s => s.IdSolicitud == idSolicitud, ct)
@@ -149,9 +157,10 @@ public class SolicitudAutorizacionService(
         auditoria.Registrar(idDirector, "CambiarEstado", "SolicitudAutorizacion", solicitud.IdSolicitud, "estado",
             "Pendiente", nuevoEstado, comentarioLimpio);
 
-        var mensaje = $"Su solicitud ({TextoTipo(solicitud.Tipo)}: {resumen.Detalle}) fue {(aprobar ? "aprobada" : "rechazada")} por {director}.";
+        var mensaje = $"Su solicitud ({TextoTipo(solicitud.Tipo, solicitud.ValorPropuesto)}: {resumen.Detalle}) fue {(aprobar ? "aprobada" : "rechazada")} por {director}.";
         if (solicitud.Tipo == "AsistenciaTardia" && aprobar) mensaje += " Ya puede registrar la asistencia de esa fecha.";
-        if (solicitud.Tipo == "ModificarNota" && !aprobar) mensaje += " La nota no se modificó.";
+        if (solicitud.Tipo == "ModificarNota" && !aprobar)
+            mensaje += EsAlta(solicitud.ValorPropuesto) ? " La nota no se publicó." : " La nota no se modificó.";
         if (solicitud.Tipo == "JustificacionFueraPlazo" && !aprobar) mensaje += " La inasistencia se mantiene sin justificar.";
         if (comentarioLimpio is not null) mensaje += $" Comentario: {comentarioLimpio}";
         await notificaciones.NotificarUsuarioAsync(solicitud.IdUsuarioSolicitante, "RespuestaSolicitud",
@@ -166,12 +175,29 @@ public class SolicitudAutorizacionService(
         if (!aprobar) return; // la nota no cambia
         var cal = await db.Calificaciones.FirstOrDefaultAsync(c => c.IdCalificacion == solicitud.IdCalificacion, ct)
             ?? throw new ErrorNegocio("La calificación de la solicitud ya no existe.");
-        if (!Formato.TryNota(solicitud.ValorPropuesto, out var nota) || nota < 1 || nota > 100)
-            throw new ErrorNegocio("La nota propuesta de la solicitud no es válida.");
+        var valor = solicitud.ValorPropuesto;
+        if (valor is not null && EsAlta(valor))
+        {
+            var propuesta = NotaEntera.Validar(valor[RegistroCalificacionesService.PrefijoAlta.Length..]);
+            if (cal.Estado != "Borrador" || cal.Nota != propuesta)
+                throw new ErrorNegocio("La calificación ya no coincide con la propuesta de registro.");
+            cal.Estado = "Publicada";
+            auditoria.Registrar(solicitud.IdUsuarioSolicitante, "CambiarEstado", "Calificacion", cal.IdCalificacion,
+                "estado", "Borrador", "Publicada", $"Registro autorizado por {director}.");
+            return;
+        }
+        var nota = NotaEntera.Validar(valor);
         if (cal.Nota == nota) return;
         // El cambio queda a nombre del profesor solicitante, con la constancia de quién lo autorizó.
         modificacion.AplicarNota(cal, nota, solicitud.IdUsuarioSolicitante, $"{solicitud.Motivo} (autorizado por {director})");
     }
+
+    private static bool EsAlta(string? valor) =>
+        valor?.StartsWith(RegistroCalificacionesService.PrefijoAlta, StringComparison.Ordinal) == true;
+
+    private static string TextoTipo(string tipo, string? valor) => tipo == "ModificarNota" && EsAlta(valor)
+        ? "Registro de calificación (periodo cerrado)"
+        : TextoTipo(tipo);
 
     private async Task ResolverJustificacionAsync(SolicitudAutorizacion solicitud, bool aprobar, int idDirector, string director, CancellationToken ct)
     {

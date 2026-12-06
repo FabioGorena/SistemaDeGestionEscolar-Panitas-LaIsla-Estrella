@@ -1,0 +1,55 @@
+@model SistemaDeGestionEscolar.Pages.IndexModel
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+    @if (Model.Resumen is { } periodo)
+    {
+        <p class="mb-0">Indicadores consolidados · @periodo.Periodo · Gestión @periodo.Gestion</p>
+    }
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-page="/Director/Solicitudes" class="btn btn-outline-primary">Revisar autorizaciones (@Model.Pendientes)</a>
+        <a asp-page="/Reportes/Rendimiento" class="btn btn-primary">Ver reporte de rendimiento</a>
+    </div>
+</div>
+@if (Model.Resumen is { } resumen)
+{
+    <dl class="academico-resumen">
+        <div class="academico-panel"><dt>Estudiantes inscritos activos</dt><dd>@resumen.Inscritos</dd></div>
+        <div class="academico-panel"><dt>Promedio académico general</dt><dd>@(resumen.Promedio is decimal nota ? Formato.Nota(nota) : "Sin notas")</dd></div>
+        <div class="academico-panel"><dt>Porcentaje de asistencia</dt><dd>@(resumen.Asistencia is decimal asistencia ? Formato.Nota(asistencia) + "%" : "Sin registros")</dd></div>
+        <div class="academico-panel"><dt>Aprobados / reprobados por materia</dt><dd>@resumen.Aprobados / @resumen.Reprobados</dd></div>
+        <div class="academico-panel"><dt>Entregas pendientes de calificar</dt><dd>@resumen.Entregas</dd></div>
+        <div class="academico-panel"><dt>Solicitudes de autorización pendientes</dt><dd>@Model.Pendientes</dd></div>
+    </dl>
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <section class="academico-panel h-100">
+                <h2 class="h5 mb-3">Rendimiento promedio por materia</h2>
+                @if (resumen.Materias.Count == 0) { <p class="mb-0">No hay calificaciones publicadas para el periodo.</p> }
+                @foreach (var materia in resumen.Materias)
+                {
+                    <div class="d-flex justify-content-between mt-3"><span>@materia.Nombre</span><strong>@Formato.Nota(materia.Promedio)</strong></div>
+                    <progress class="academico-barra" value="@Formato.Nota(materia.Promedio)" max="100" aria-label="@materia.Nombre">@Formato.Nota(materia.Promedio)</progress>
+                }
+            </section>
+        </div>
+        <div class="col-xl-5">
+            <section class="academico-panel h-100">
+                <h2 class="h5 mb-3">Solicitudes recientes</h2>
+                @if (resumen.Solicitudes.Count == 0) { <p class="mb-0">Todavía no hay solicitudes.</p> }
+                @foreach (var solicitud in resumen.Solicitudes.OrderByDescending(s => s.FechaSolicitud))
+                {
+                    <div class="border-top py-2">
+                        <div class="d-flex justify-content-between flex-wrap gap-1">
+                            <a asp-page="/Director/Solicitudes" asp-route-seleccion="@solicitud.IdSolicitud">@solicitud.TipoTexto</a>
+                            <span class="academico-estado" data-estado="@solicitud.Estado">@solicitud.Estado</span>
+                        </div>
+                        <small class="text-muted">@solicitud.Solicitante · @Formato.Fecha(solicitud.FechaSolicitud)</small>
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+}
+else
+{
+    <p class="alert alert-info">No hay un periodo académico para resumir.</p>
+}
