@@ -63,7 +63,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 });
 builder.Services.AddAuthorization(options =>
 {
-    foreach (var politica in new[] { Politicas.Administracion, Politicas.Biblioteca, Politicas.Portal })
+    foreach (var politica in new[] { Politicas.Administracion, Politicas.Biblioteca, Politicas.Portal, Politicas.Solicitudes })
         options.AddPolicy(politica, policy => policy.RequireRole(Navegacion.Roles(politica)));
 });
 

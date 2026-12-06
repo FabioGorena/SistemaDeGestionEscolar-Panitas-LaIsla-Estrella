@@ -1,29 +1,52 @@
 @page "/Estrella/Solicitudes"
+@model global::Estrella.Web.Pages.Estrella.Solicitudes.IndexModel
 @{
-    ViewData["Title"] = "Gestión de solicitudes (CU02)";
-    ViewData["Seccion"] = "Biblioteca";
+    var titulo = Model.Gestion ? "Gestión de solicitudes" : "Mis solicitudes";
+    ViewData["Title"] = titulo;
 }
-<div class="page-titlebar">
-    <partial name="_Cabecera" model='new Cabecera("Gestión de solicitudes (CU02)", "Bandeja de solicitudes, aprobación y coordinación de la entrega de ejemplares.")' />
-    <a class="button button-secondary" asp-page="/Estrella/Prestamos">Ir a préstamos <sge-icon name="arrow_forward" /></a>
-</div>
+<partial name="_Cabecera" model='new Cabecera(titulo, Model.Gestion ? "Revisa las solicitudes de estudiantes y profesores." : "Consulta el estado y la respuesta de biblioteca.")' />
+@if (TempData["Respuesta"] is string mensaje) { <p class="card section-card" role="status">@mensaje</p> }
 <div class="content-with-detail">
     <section class="card section-card">
         <h2>Bandeja de solicitudes</h2>
-        <div class="tabs" aria-label="Estados de solicitud">
-            <button type="button" disabled>Pendientes</button>
-            <button type="button" disabled>Aprobadas</button>
-            <button type="button" disabled>Rechazadas</button>
-        </div>
-        <partial name="_Estado" model='PanelEstado.Pendiente("CU02 conectará la búsqueda y las bandejas con las solicitudes registradas.")' />
+        <nav class="tabs" aria-label="Estado">
+            @foreach (var estado in new[] { "Pendiente", "Aprobada", "Rechazada" })
+            {
+                <a asp-route-Estado="@estado" aria-current="@(estado == Model.Estado ? "page" : null)">@(estado + "s")</a>
+            }
+        </nav>
+        @if (Model.Filas.Count == 0) { <p>No hay solicitudes en esta bandeja.</p> }
+        @foreach (var s in Model.Filas)
+        {
+            <details class="resource-disclosure">
+                <summary>#@s.IdSolicitud · @s.IdRecursoNavigation.Nombre · @s.Estado</summary>
+                <p>@s.IdPersonaSolicitanteNavigation.Nombres @s.IdPersonaSolicitanteNavigation.Apellidos · @s.TipoPrestamo · Cantidad: @s.CantidadSolicitada</p>
+                <p>Inicio: @s.FechaInicioUso.ToString("dd/MM/yyyy HH:mm")<br />Fin o devolución prevista: @s.FechaFinSolicitada.ToString("dd/MM/yyyy HH:mm")</p>
+                @if (s.MotivoRechazo != null) { <p>Motivo: @s.MotivoRechazo</p> }
+                @if (Model.Gestion && s.Estado == "Pendiente")
+                {
+                    <form method="post" asp-page-handler="Resolver" class="stack">
+                        <input type="hidden" name="id" value="@s.IdSolicitud" />
+                        <div class="field"><label for="motivo-@s.IdSolicitud">Motivo si rechazas</label><input id="motivo-@s.IdSolicitud" name="motivo" maxlength="300" /></div>
+                        <div class="button-row"><button class="button button-primary" name="aprobar" value="true">Aprobar</button><button class="button button-secondary" name="aprobar" value="false">Rechazar</button></div>
+                    </form>
+                }
+            </details>
+        }
     </section>
     <section class="card section-card detail-panel">
-        <h2>Detalle de solicitud</h2>
-        <p>Al integrar CU02 podrás revisar el recurso, el solicitante, el intervalo de uso y la respuesta.</p>
-        <div class="button-row">
-            <button type="button" class="button button-primary" disabled>Aprobar</button>
-            <button type="button" class="button button-secondary" disabled>Rechazar</button>
-            <button type="button" class="button button-secondary" disabled>Registrar entrega</button>
-        </div>
+        <h2>Registrar solicitud</h2>
+        @if (Model.Gestion)
+        {
+            <form method="get" class="stack">
+                <input type="hidden" name="handler" value="Registrar" />
+                <div class="field"><label for="recurso">Recurso</label><select id="recurso" name="idRecurso" required><option value="">Seleccionar recurso</option>@foreach (var recurso in Model.Recursos) { <option value="@recurso.Value">@recurso.Text</option> }</select></div>
+                <button class="button button-primary">Continuar</button>
+            </form>
+        }
+        else
+        {
+            <a class="button button-primary" asp-page="/Estrella/Catalogo/Index">Seleccionar recurso</a>
+        }
     </section>
 </div>

@@ -1,7 +1,7 @@
 @using System.Security.Claims
 @{
     var rol = User.FindFirstValue(ClaimTypes.Role);
-    var personal = User.IsInRole(RolesEstrella.Estudiante);
+    var personal = User.IsInRole(RolesEstrella.Estudiante) || User.IsInRole(RolesEstrella.Docente);
     var bibliotecario = User.IsInRole(RolesEstrella.Bibliotecario);
     var actual = Context.Request.RouteValues["page"]?.ToString() ?? "";
     var misSolicitudes = actual == "/Estrella/Catalogo/Index" && Context.Request.Query["vista"] == "solicitudes";
@@ -58,7 +58,7 @@
             </a>
             @if (personal && enlace.Pagina == "/Estrella/Catalogo/Index")
             {
-                <a class="nav-link" asp-page="@enlace.Pagina" asp-route-vista="solicitudes" aria-current="@(misSolicitudes ? "page" : null)">
+                <a class="nav-link" asp-page="/Estrella/Solicitudes/Index" aria-current="@(misSolicitudes ? "page" : null)">
                     <sge-icon name="description" /> Mis solicitudes
                 </a>
             }
