@@ -1,7 +1,12 @@
+using SistemaDeGestionEscolar.Modulos.Inscripciones;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorPages();
+
+// CU05 y CU06 - Registrar y Modificar Inscripción (Cristhian Bullain)
+builder.Services.AddModuloInscripcionesCU05CU06();
 
 var app = builder.Build();
 

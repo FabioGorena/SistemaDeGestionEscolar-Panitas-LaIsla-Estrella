@@ -1,0 +1,69 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Inscripciones.BuscarModel
+@{
+    ViewData["Title"] = "Modificar inscripción";
+}
+<link rel="stylesheet" href="~/css/inscripciones/inscripciones.css" asp-append-version="true" />
+
+<div class="insc-encabezado">
+    <p class="insc-cu">CU06 · Gestión de inscripciones</p>
+    <h1 class="h3 mb-1">Modificar inscripción</h1>
+    <p class="text-muted mb-0">Busque la inscripción por el CI del estudiante o por su número de inscripción.</p>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-4" style="max-width: 640px">
+    <div class="col">
+        <label asp-for="Criterio" class="form-label">CI o N° de inscripción</label>
+        <input asp-for="Criterio" class="form-control" autofocus autocomplete="off" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+    </div>
+</form>
+
+@if (Model.Error is not null)
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+else if (Model.Buscado && Model.Resultados.Count == 0)
+{
+    <div class="alert alert-warning">
+        No se encontró ninguna inscripción para «@Model.Criterio». Verifique el CI o el número e intente de nuevo.
+    </div>
+}
+else if (Model.Resultados.Count > 0)
+{
+    <div class="table-responsive">
+        <table class="table table-hover insc-tabla">
+            <thead>
+                <tr>
+                    <th>N°</th><th>CI</th><th>Estudiante</th><th>Gestión</th><th>Curso</th><th>Paralelo</th>
+                    <th>Estado</th><th>Fecha</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Resultados)
+                {
+                    <tr>
+                        <td>@r.IdInscripcion</td>
+                        <td>@r.Ci</td>
+                        <td>@r.Estudiante</td>
+                        <td>@r.Gestion</td>
+                        <td>@r.Curso</td>
+                        <td>@r.Paralelo</td>
+                        <td><span class="badge @(r.EsModificable ? "text-bg-success" : "text-bg-secondary")">@r.Estado</span></td>
+                        <td>@r.FechaInscripcion.ToString("dd/MM/yyyy")</td>
+                        <td class="text-end text-nowrap">
+                            @if (r.EsModificable)
+                            {
+                                <a asp-page="Modificar" asp-route-id="@r.IdInscripcion" class="btn btn-sm btn-primary">Modificar</a>
+                            }
+                            <a asp-page="Historial" asp-route-id="@r.IdInscripcion" class="btn btn-sm btn-outline-secondary">Historial</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted">Solo se pueden modificar inscripciones en estado Pendiente o Activa.</p>
+}

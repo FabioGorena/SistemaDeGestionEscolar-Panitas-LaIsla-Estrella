@@ -1,0 +1,163 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Inscripciones.RegistrarModel
+@{
+    ViewData["Title"] = "Registrar inscripción";
+}
+<link rel="stylesheet" href="~/css/inscripciones/inscripciones.css" asp-append-version="true" />
+
+<div class="insc-encabezado">
+    <div>
+        <p class="insc-cu">CU05 · Gestión de inscripciones</p>
+        <h1 class="h3 mb-1">Registrar inscripción de estudiante</h1>
+        <p class="text-muted mb-0">Registre los datos del estudiante, asígnele curso y paralelo, y emita la constancia.</p>
+    </div>
+</div>
+
+@if (Model.SinConexion)
+{
+    <div class="alert alert-danger">
+        No se pudo conectar con la base de datos <strong>GestionEscolar3Grupos</strong>.
+        Revise <code>ConnectionStrings:GestionEscolar</code> en <code>appsettings.json</code>.
+    </div>
+}
+@if (Model.Aviso is not null)
+{
+    <div class="alert @(Model.EstudianteExistente ? "alert-success" : "alert-info")">@Model.Aviso</div>
+}
+
+<form method="post" id="form-registro" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger insc-errores" role="alert"></div>
+
+    @if (Model.Alternativos.Count > 0)
+    {
+        @* VistaParalelosAlternativos *@
+        <section class="card border-warning mb-4">
+            <div class="card-body">
+                <h2 class="h6">Paralelos alternativos con cupo</h2>
+                <p class="small text-muted">Elija uno para completar la inscripción con los mismos datos.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var p in Model.Alternativos)
+                    {
+                        <button type="submit" class="btn btn-outline-primary" asp-page-handler="UsarParalelo"
+                                name="paraleloAlternativo" value="@p.IdParalelo">
+                            Paralelo @p.Nombre · @p.CuposDisponibles cupo(s)
+                        </button>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <div class="row g-4">
+        <section class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Datos del estudiante</h2>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Estudiante.Ci" class="form-label">CI *</label>
+                            <div class="input-group">
+                                <input asp-for="Estudiante.Ci" class="form-control" autocomplete="off" />
+                                <button type="submit" class="btn btn-outline-secondary" asp-page-handler="VerificarCi" formnovalidate>
+                                    Verificar CI
+                                </button>
+                            </div>
+                            <span asp-validation-for="Estudiante.Ci" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Inscripcion.CodigoRude" class="form-label">Código RUDE</label>
+                            <input asp-for="Inscripcion.CodigoRude" class="form-control" readonly="@Model.EstudianteExistente" />
+                            <span class="form-text">Obligatorio solo para estudiantes nuevos.</span>
+                            <span asp-validation-for="Inscripcion.CodigoRude" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Estudiante.Nombres" class="form-label">Nombres *</label>
+                            <input asp-for="Estudiante.Nombres" class="form-control" />
+                            <span asp-validation-for="Estudiante.Nombres" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Estudiante.Apellidos" class="form-label">Apellidos *</label>
+                            <input asp-for="Estudiante.Apellidos" class="form-control" />
+                            <span asp-validation-for="Estudiante.Apellidos" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Estudiante.FechaNacimiento" class="form-label">Fecha de nacimiento</label>
+                            <input asp-for="Estudiante.FechaNacimiento" type="date" class="form-control" />
+                            <span asp-validation-for="Estudiante.FechaNacimiento" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Estudiante.Telefono" class="form-label">Teléfono</label>
+                            <input asp-for="Estudiante.Telefono" class="form-control" />
+                            <span asp-validation-for="Estudiante.Telefono" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Estudiante.Direccion" class="form-label">Dirección</label>
+                            <input asp-for="Estudiante.Direccion" class="form-control" />
+                            <span asp-validation-for="Estudiante.Direccion" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Curso y paralelo</h2>
+                    <div class="mb-3">
+                        <label asp-for="Inscripcion.IdGestion" class="form-label">Gestión *</label>
+                        <select asp-for="Inscripcion.IdGestion" class="form-select" data-paralelos-origen
+                                asp-items="@(new SelectList(Model.Gestiones, "Id", "Texto"))">
+                            <option value="0">Seleccione…</option>
+                        </select>
+                        <span asp-validation-for="Inscripcion.IdGestion" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Inscripcion.IdCurso" class="form-label">Curso *</label>
+                        <select asp-for="Inscripcion.IdCurso" class="form-select" data-paralelos-origen
+                                asp-items="@(new SelectList(Model.Cursos, "Id", "Texto"))">
+                            <option value="0">Seleccione…</option>
+                        </select>
+                        <span asp-validation-for="Inscripcion.IdCurso" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Inscripcion.IdParalelo" class="form-label">Paralelo *</label>
+                        <select asp-for="Inscripcion.IdParalelo" class="form-select" id="cmbParalelo"
+                                data-url="@Url.Page("Registrar", "Paralelos")">
+                            <option value="0">@(Model.Paralelos.Count == 0 ? "Elija gestión y curso…" : "Seleccione…")</option>
+                            @foreach (var p in Model.Paralelos)
+                            {
+                                <option value="@p.IdParalelo" selected="@(p.IdParalelo == Model.Inscripcion.IdParalelo)">
+                                    @p.Nombre — @p.CuposDisponibles de @p.CupoMaximo cupos libres
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="Inscripcion.IdParalelo" class="text-danger small"></span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Inscripcion.PagoInicial" class="form-label">Pago inicial (Bs)</label>
+                            <input asp-for="Inscripcion.PagoInicial" type="number" min="0" step="0.01" class="form-control" />
+                            <span asp-validation-for="Inscripcion.PagoInicial" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input asp-for="Inscripcion.DocumentacionCompleta" class="form-check-input" />
+                                <label asp-for="Inscripcion.DocumentacionCompleta" class="form-check-label">Documentación completa</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">Registrar inscripción</button>
+        <a asp-page="Registrar" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/inscripciones/paralelos.js" asp-append-version="true"></script>
+}
