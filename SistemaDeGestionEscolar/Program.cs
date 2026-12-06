@@ -39,6 +39,9 @@ builder.Services.AddScoped<ContextoAcademicoService>();
 
 // ---- Casos de uso de Aaron: UC2, UC3, UC6, UC7 ----
 builder.Services.AddScoped<ModificacionCalificacionService>();
+builder.Services.AddScoped<RegistroCalificacionesService>();
+builder.Services.AddScoped<ReporteRendimientoService>();
+builder.Services.AddScoped<EmisionBoletaService>();
 builder.Services.AddScoped<AsignacionTareaService>();
 builder.Services.AddScoped<RegistroAsistenciaService>();
 builder.Services.AddScoped<JustificacionService>();
@@ -54,6 +57,8 @@ builder.Services.AddRazorPages(opciones =>
     opciones.Conventions.AllowAnonymousToPage("/Privacy");
     // Autorización por rol de cada área (el servicio vuelve a verificar la titularidad de los datos).
     opciones.Conventions.AuthorizeFolder("/Calificaciones", Politicas.Profesor);
+    opciones.Conventions.AuthorizeFolder("/Reportes", Politicas.ProfesorODirector);
+    opciones.Conventions.AuthorizeFolder("/Secretaria", Politicas.Secretaria);
     opciones.Conventions.AuthorizeFolder("/Tareas", Politicas.Profesor);
     opciones.Conventions.AuthorizeFolder("/Profesor", Politicas.Profesor);
     opciones.Conventions.AuthorizeFolder("/Director", Politicas.Director);

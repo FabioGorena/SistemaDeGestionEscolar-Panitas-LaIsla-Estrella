@@ -1,0 +1,88 @@
+.academico {
+    --academico-fondo: #f3f6fa;
+    --academico-marino: #1c3759;
+    --academico-borde: #d9e3ee;
+    --academico-azul: #235fe6;
+    display: grid;
+    grid-template-columns: clamp(14rem, 20vw, 19rem) minmax(0, 1fr);
+    min-height: 100vh;
+    margin: 0;
+    color: #203852;
+    background: var(--academico-fondo);
+}
+
+.academico-menu { background: var(--academico-marino); color: #fff; }
+.academico-marca { display: flex; align-items: center; gap: .75rem; padding: 1.25rem; color: #fff; text-decoration: none; border-bottom: 1px solid #ffffff22; }
+.academico-marca:hover { color: #fff; }
+.academico-marca strong { display: block; font-size: 1.25rem; }
+.academico-marca small { display: block; color: #d6e1ee; line-height: 1.2; }
+.academico-emblema { display: grid; place-items: center; width: 2.55rem; height: 2.55rem; border-radius: .55rem; background: #ffffff22; font-size: 1.5rem; }
+.academico-enlaces { padding: 1rem; }
+.academico-menu-titulo { margin: .45rem .55rem; color: #b8c7da; font-size: .76rem; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
+.academico-enlaces a { display: flex; align-items: center; gap: .65rem; margin-block: .18rem; padding: .6rem .65rem; border-radius: .5rem; color: #eff5fc; text-decoration: none; font-weight: 600; }
+.academico-enlaces a:hover { background: #ffffff22; }
+.academico-enlaces .activo { background: var(--academico-azul); color: #fff; }
+.academico-icono { width: 1rem; flex-shrink: 0; text-align: center; }
+.academico-menu-toggle { display: none; }
+
+.academico-encabezado { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: 1.05rem clamp(1rem, 2.5vw, 2.4rem); background: #fff; border-bottom: 1px solid var(--academico-borde); }
+.academico-encabezado h1 { margin: .2rem 0 0; color: var(--academico-marino); font-size: clamp(1.35rem, 2vw, 1.9rem); font-weight: 740; line-height: 1.2; }
+.academico-contexto { font-size: .83rem; font-weight: 650; color: #50627a; }
+.academico-cuenta { display: flex; align-items: center; gap: .65rem; }
+.academico-cuenta strong, .academico-cuenta small { display: block; }
+.academico-cuenta small { color: #50627a; }
+.academico-avatar { display: grid; place-items: center; width: 2.45rem; height: 2.45rem; border-radius: 50%; background: var(--academico-marino); color: #fff; font-weight: 700; }
+.academico-gestion { padding: .35rem .65rem; border-radius: .45rem; background: #eaf0ff; color: #234164; font-weight: 600; white-space: nowrap; }
+.academico-contenido { padding: clamp(1rem, 2.5vw, 2.4rem); }
+.academico .btn-primary { --bs-btn-bg: #235fe6; --bs-btn-border-color: #235fe6; }
+.academico .card, .academico-panel { border: 1px solid var(--academico-borde); border-radius: .7rem; background: #fff; }
+.academico-panel { padding: clamp(.9rem, 1.7vw, 1.45rem); }
+.academico-filtros .form-label { margin-bottom: .35rem; font-size: .88rem; font-weight: 650; }
+.academico-tabla { overflow: hidden; border: 1px solid var(--academico-borde); border-radius: .7rem; background: #fff; }
+.academico-tabla .table { margin-bottom: 0; --bs-table-color: #203852; --bs-table-border-color: var(--academico-borde); }
+.academico-tabla .table thead th { padding: .85rem; background: #f6f8fb; color: #4b6179; font-size: .89rem; font-weight: 650; }
+.academico-tabla .table tbody > tr > * { padding: .8rem .85rem; }
+.academico-tabla .table tbody > tr:last-child > * { border-bottom: 0; }
+.academico-tabla .table tbody .fila-seleccionada > * { background: #f0f5ff; }
+.academico-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.3rem; }
+.academico-resumen dt { color: #4b6179; font-size: .94rem; font-weight: 600; }
+.academico-resumen dd { margin: .15rem 0 0; font-size: 1.75rem; font-weight: 730; }
+.academico-detalle { padding: 1rem; border: 1px solid var(--academico-borde); border-radius: .55rem; background: #f6f8fb; }
+.academico-detalle dt { font-size: .85rem; color: #4d637d; }
+.academico-solicitud { max-width: 58rem; margin-inline: auto; }
+.academico-nota { width: 5.25rem; }
+.academico-barra { display: block; width: 100%; height: .7rem; margin-block: .35rem .65rem; accent-color: var(--academico-azul); }
+.academico-estado { display: inline-block; padding: .25rem .65rem; border-radius: 2rem; background: #eaf0ff; color: #194689; font-size: .77rem; font-weight: 700; white-space: nowrap; }
+.academico-estado[data-estado="Publicada"], .academico-estado[data-estado="Aprobada"], .academico-estado[data-estado="Aprobado"] { background: #e2f5ec; color: #075132; }
+.academico-estado[data-estado="Pendiente"], .academico-estado[data-estado="Borrador"] { background: #feecdf; color: #713606; }
+.academico-estado[data-estado="Rechazada"], .academico-estado[data-estado="Reprobado"], .academico-estado[data-estado="Inválida"] { background: #ffe8e8; color: #8f171d; }
+.rendimiento-indicadores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rendimiento-indicadores dd { font-size: clamp(1.45rem, 2.4vw, 2.15rem); }
+.rendimiento-indicadores small { color: #50627a; }
+.rendimiento-distribucion { height: .9rem; overflow: hidden; border-radius: 1rem; background: #dc252b; }
+.rendimiento-distribucion span { display: block; height: 100%; background: #168149; }
+.contexto-rendimiento { display: none; }
+
+@media (min-width: 901px) {
+    .academico-enlaces.collapse { display: block; }
+}
+@media (max-width: 900px) {
+    .academico { display: block; }
+    .academico-menu { position: relative; }
+    .academico-menu-toggle { display: block; position: absolute; top: 1.6rem; right: 1rem; }
+}
+@media (max-width: 1200px) {
+    .rendimiento-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+    .academico-resumen { grid-template-columns: 1fr; }
+    .academico-cuenta { flex-wrap: wrap; }
+}
+@media print {
+    body.academico { display: block; background: #fff; }
+    .academico-menu, .academico-cuenta, #filtros-rendimiento { display: none; }
+    .academico-encabezado, .academico-contenido { padding: 0; }
+    .contexto-rendimiento { display: block; margin-top: .8rem; }
+    .resultado-rendimiento .academico-panel { break-inside: avoid; }
+    .rendimiento-distribucion, .academico-barra { print-color-adjust: exact; }
+}

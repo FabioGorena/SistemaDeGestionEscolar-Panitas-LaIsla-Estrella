@@ -1,0 +1,150 @@
+@page
+@using SistemaDeGestionEscolar.Servicios.Calificaciones
+@model SistemaDeGestionEscolar.Pages.Reportes.RendimientoModel
+@{
+    Layout = "_LayoutAcademico";
+    ViewData["Title"] = "Reporte de rendimiento académico";
+    ViewData["Seccion"] = "Reportes de rendimiento";
+    if (int.TryParse(Model.Anio, out var anio)) ViewData["Gestion"] = anio;
+    var reporte = Model.Reporte;
+    string Porcentaje(decimal valor) => Formato.Nota(Math.Round(valor, 1)) + "%";
+}
+<partial name="_Mensajes" model="Model" />
+<form method="get" id="filtros-rendimiento" class="academico-panel academico-filtros mb-4">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3">
+        <div class="col">
+            <label asp-for="Gestion" class="form-label">Gestión</label>
+            <select asp-for="Gestion" class="form-select" required>
+                @foreach (var opcion in Model.Gestiones) { <option value="@opcion.Id">@opcion.Texto</option> }
+            </select>
+        </div>
+        <div class="col">
+            <label asp-for="Periodo" class="form-label">Período</label>
+            <select asp-for="Periodo" class="form-select" required>
+                <option value="">Seleccione</option>
+                @foreach (var opcion in Model.Periodos) { <option value="@opcion.Id">@opcion.Texto</option> }
+            </select>
+        </div>
+        <div class="col">
+            <label asp-for="Curso" class="form-label">Curso</label>
+            <select asp-for="Curso" class="form-select" required>
+                <option value="">Seleccione</option>
+                @foreach (var opcion in Model.Cursos) { <option value="@opcion.Id">@opcion.Texto</option> }
+            </select>
+        </div>
+        <div class="col">
+            <label asp-for="Paralelo" class="form-label">Paralelo</label>
+            <select asp-for="Paralelo" class="form-select">
+                <option value="">Todos los paralelos</option>
+                @foreach (var opcion in Model.Paralelos) { <option value="@opcion.Id">@opcion.Texto</option> }
+            </select>
+        </div>
+        <div class="col">
+            <label asp-for="Materia" class="form-label">Materia</label>
+            <select asp-for="Materia" class="form-select">
+                <option value="">Todas las materias</option>
+                @foreach (var opcion in Model.Materias) { <option value="@opcion.Id">@opcion.Texto</option> }
+            </select>
+        </div>
+    </div>
+    <div class="border-top pt-3 mt-3">
+        <p class="text-muted mb-2">Consulta al @Formato.Fecha(Model.FechaConsulta) · Escala sobre 100 puntos · Nota mínima de aprobación: @FilaRendimiento.MinimoAprobacion</p>
+        <div class="d-flex flex-wrap gap-2">
+            @if (reporte is { Filas.Count: > 0 })
+            {
+                <button type="button" id="exportar-pdf" class="btn btn-outline-primary">Exportar PDF</button>
+                <a asp-page-handler="Csv" asp-route-gestion="@Model.Gestion" asp-route-periodo="@Model.Periodo"
+                   asp-route-curso="@Model.Curso" asp-route-paralelo="@Model.Paralelo" asp-route-materia="@Model.Materia"
+                   class="btn btn-outline-secondary">Descargar CSV</a>
+            }
+            <button class="btn btn-primary">Generar reporte</button>
+        </div>
+    </div>
+</form>
+@if (reporte is not null)
+{
+    if (reporte.Filas.Count == 0)
+    {
+        <p class="alert alert-info">No hay calificaciones publicadas para estos filtros.</p>
+    }
+    else
+    {
+        <section class="resultado-rendimiento" aria-label="Resultados del reporte">
+            <p class="contexto-rendimiento">@Model.Anio · @reporte.Periodo · @reporte.Curso · @reporte.Materia</p>
+            <dl class="academico-resumen rendimiento-indicadores">
+                <div class="academico-panel"><dt>Promedio general</dt><dd>@Formato.Nota(Math.Round(reporte.Promedio, 1))</dd><small>@reporte.Curso · @reporte.Filas.Count estudiantes</small></div>
+                <div class="academico-panel"><dt>Estudiantes aprobados</dt><dd>@reporte.Aprobados</dd><small>@Porcentaje(reporte.PorcentajeAprobados) del total evaluado</small></div>
+                <div class="academico-panel"><dt>Estudiantes reprobados</dt><dd>@reporte.Reprobados</dd><small>@Porcentaje(100 - reporte.PorcentajeAprobados) del total evaluado</small></div>
+                <div class="academico-panel"><dt>% de asistencia</dt><dd>@(reporte.Asistencia is decimal asistencia ? Porcentaje(asistencia) : "Sin registros")</dd><small>Según las clases registradas</small></div>
+            </dl>
+            <div class="row g-4 mb-4">
+                <div class="col-xl-7">
+                    <section class="academico-panel h-100">
+                        <h2 class="h5 mb-1">Rendimiento por materia</h2>
+                        <p class="text-muted mb-3">Promedio obtenido en @reporte.Curso · Nota sobre 100</p>
+                        @foreach (var materia in reporte.Materias)
+                        {
+                            <div class="d-flex justify-content-between gap-2 mt-3"><span>@materia.Nombre</span><strong>@Formato.Nota(materia.Promedio)</strong></div>
+                            <progress class="academico-barra" value="@Formato.Nota(materia.Promedio)" max="100" aria-label="@materia.Nombre">@Formato.Nota(materia.Promedio)</progress>
+                        }
+                    </section>
+                </div>
+                <div class="col-xl-5">
+                    <section class="academico-panel h-100">
+                        <h2 class="h5 mb-1">Distribución y comparativa por paralelo</h2>
+                        <p class="text-muted mb-3">Aprobación y promedio comparativo</p>
+                        <div class="academico-detalle mb-3">
+                            <div class="d-flex justify-content-between flex-wrap gap-2">
+                                <strong>Distribución global (@reporte.Filas.Count estudiantes)</strong>
+                                <span>@Porcentaje(reporte.PorcentajeAprobados) aprobó</span>
+                            </div>
+                            <div class="rendimiento-distribucion mt-2 mb-2" aria-hidden="true">
+                                <span style="width: @Formato.Nota(reporte.PorcentajeAprobados)%"></span>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between gap-2 small">
+                                <span>Aprobados: @reporte.Aprobados</span><span>Reprobados: @reporte.Reprobados</span>
+                            </div>
+                        </div>
+                        <h3 class="h6">Comparación entre paralelos</h3>
+                        <div class="row row-cols-1 row-cols-sm-2 g-2">
+                            @foreach (var paralelo in reporte.Paralelos)
+                            {
+                                <div class="col"><div class="academico-detalle h-100">
+                                    <strong>Paralelo @paralelo.Paralelo</strong>
+                                    <div>Promedio @Formato.Nota(paralelo.Promedio)</div>
+                                    <small>@paralelo.Aprobados de @paralelo.Estudiantes aprobados</small>
+                                </div></div>
+                            }
+                        </div>
+                    </section>
+                </div>
+            </div>
+            <h2 class="h5">Detalle por estudiante</h2>
+            <div class="academico-tabla"><div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th scope="col">Estudiante</th><th scope="col">Paralelo</th><th scope="col">Promedio</th><th scope="col">Estado</th></tr></thead>
+                    <tbody>
+                    @foreach (var fila in reporte.Filas)
+                    {
+                        <tr><th scope="row">@fila.Estudiante</th><td>@fila.Paralelo</td><td>@Formato.Nota(fila.Promedio)</td>
+                            <td><span class="academico-estado" data-estado="@fila.Estado">@fila.Estado</span></td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div></div>
+        </section>
+    }
+}
+@section Scripts {
+    <script>
+        const filtros = document.getElementById('filtros-rendimiento');
+        const dependencias = { Gestion: ['Periodo', 'Curso', 'Paralelo', 'Materia'], Curso: ['Paralelo', 'Materia'], Paralelo: ['Materia'] };
+        filtros.addEventListener('change', event => {
+            const dependientes = dependencias[event.target.name];
+            if (!dependientes) return;
+            dependientes.forEach(nombre => { filtros.elements[nombre].value = ''; });
+            filtros.submit();
+        });
+        document.getElementById('exportar-pdf')?.addEventListener('click', () => window.print());
+    </script>
+}

@@ -1,9 +1,21 @@
 @page
 @model IndexModel
 @{
-    ViewData["Title"] = "Inicio";
+    ViewData["Title"] = Model.Usuario.EsDirector ? "Dashboard académico" : "Inicio";
+    if (Model.Usuario.EsDirector)
+    {
+        Layout = "_LayoutAcademico";
+        ViewData["Seccion"] = "Resumen académico";
+        ViewData["Gestion"] = Model.Resumen?.Gestion;
+    }
 }
 
+@if (Model.Usuario.EsDirector)
+{
+    <partial name="_ResumenAcademico" model="Model" />
+}
+else
+{
 <h1 class="h3 mb-1">Hola, @Model.Usuario.Nombre</h1>
 <p class="text-muted">Rol: @Model.Usuario.Rol</p>
 
@@ -12,6 +24,11 @@
 <div class="row g-3">
     @if (Model.Usuario.EsProfesor)
     {
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Calificaciones/Registrar">
+                <div class="card-body"><h2 class="h5">Registrar calificaciones</h2></div>
+            </a>
+        </div>
         <div class="col-12 col-md-6 col-lg-4">
             <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Calificaciones/Modificar">
                 <div class="card-body"><h2 class="h5">Modificar calificación</h2>
@@ -49,24 +66,25 @@
             </a>
         </div>
     }
-    @if (Model.Usuario.EsDirector)
+    @if (Model.Usuario.EsProfesor)
     {
         <div class="col-12 col-md-6 col-lg-4">
-            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Director/Solicitudes">
-                <div class="card-body"><h2 class="h5">Solicitudes de autorización
-                    @if (Model.Pendientes > 0) { <span class="badge text-bg-danger">@Model.Pendientes</span> }</h2>
-                <p class="mb-0 text-muted">Aprobar o rechazar modificaciones de notas, registros tardíos y justificaciones fuera de plazo.</p></div>
-            </a>
-        </div>
-        <div class="col-12 col-md-6 col-lg-4">
-            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Asistencia/Justificar">
-                <div class="card-body"><h2 class="h5">Historial de asistencia</h2>
-                <p class="mb-0 text-muted">Consultar y justificar faltas y atrasos de cualquier curso.</p></div>
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Reportes/Rendimiento">
+                <div class="card-body"><h2 class="h5">Reporte de rendimiento</h2></div>
             </a>
         </div>
     }
-    @if (!Model.Usuario.EsProfesor && !Model.Usuario.EsDirector)
+    @if (Model.Usuario.EsSecretaria)
+    {
+        <div class="col-12 col-md-6 col-lg-4">
+            <a class="card tarjeta-caso h-100 text-decoration-none text-body" asp-page="/Secretaria/Boleta">
+                <div class="card-body"><h2 class="h5">Emitir boleta de calificaciones</h2></div>
+            </a>
+        </div>
+    }
+    @if (!Model.Usuario.EsProfesor && !Model.Usuario.EsSecretaria)
     {
         <div class="col-12"><div class="alert alert-info">Su rol no tiene casos de uso habilitados en este módulo.</div></div>
     }
 </div>
+}

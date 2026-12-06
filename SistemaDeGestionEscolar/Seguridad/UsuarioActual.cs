@@ -25,6 +25,8 @@ public class UsuarioActual(IHttpContextAccessor accesor)
 
     public bool EsDirector => Rol == Politicas.RolDirector;
 
+    public bool EsSecretaria => Rol == Politicas.RolSecretario;
+
     private int? Entero(string claim) =>
         int.TryParse(Principal?.FindFirstValue(claim), out var valor) ? valor : null;
 }

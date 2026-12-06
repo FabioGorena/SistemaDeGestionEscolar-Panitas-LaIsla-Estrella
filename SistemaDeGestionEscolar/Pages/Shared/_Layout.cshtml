@@ -24,7 +24,14 @@
                     <ul class="navbar-nav me-auto">
                         @if (Usuario.EstaAutenticado && Usuario.EsProfesor)
                         {
-                            <li class="nav-item"><a class="nav-link" asp-page="/Calificaciones/Modificar">Calificaciones</a></li>
+                            <li class="nav-item dropdown">
+                                <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Calificaciones</button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-page="/Calificaciones/Registrar">Registrar</a></li>
+                                    <li><a class="dropdown-item" asp-page="/Calificaciones/Modificar">Modificar</a></li>
+                                    <li><a class="dropdown-item" asp-page="/Reportes/Rendimiento">Reporte de rendimiento</a></li>
+                                </ul>
+                            </li>
                             <li class="nav-item"><a class="nav-link" asp-page="/Tareas/Index">Tareas</a></li>
                             <li class="nav-item"><a class="nav-link" asp-page="/Asistencia/Registrar">Asistencia</a></li>
                             <li class="nav-item"><a class="nav-link" asp-page="/Asistencia/Justificar">Justificar</a></li>
@@ -32,8 +39,13 @@
                         }
                         @if (Usuario.EstaAutenticado && Usuario.EsDirector)
                         {
+                            <li class="nav-item"><a class="nav-link" asp-page="/Reportes/Rendimiento">Rendimiento</a></li>
                             <li class="nav-item"><a class="nav-link" asp-page="/Director/Solicitudes">Solicitudes</a></li>
                             <li class="nav-item"><a class="nav-link" asp-page="/Asistencia/Justificar">Historial de asistencia</a></li>
+                        }
+                        @if (Usuario.EstaAutenticado && Usuario.EsSecretaria)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-page="/Secretaria/Boleta">Boletas</a></li>
                         }
                     </ul>
                     @if (Usuario.EstaAutenticado)

@@ -1,160 +1,169 @@
 @page
 @model SistemaDeGestionEscolar.Pages.Calificaciones.ModificarModel
 @{
-    ViewData["Title"] = "Modificar calificación";
+    Layout = "_LayoutAcademico";
+    var detalle = Model.Detalle;
+    var nota = Model.NotaSeleccionada;
+    var solicitud = Model.Solicitud && detalle is { PeriodoCerrado: true } && nota is { SolicitudPendiente: false };
+    ViewData["Title"] = solicitud ? "Solicitud de autorización para modificar calificación" : "Modificación de calificaciones";
+    ViewData["Seccion"] = solicitud ? "Calificaciones / Solicitud de autorización" : "Calificaciones";
+    ViewData["Gestion"] = Model.Gestion;
 }
 
-<h1 class="h3 mb-3">Modificar calificación</h1>
-
-@if (Model.Resultado is { } r)
+@if (Model.Resultado is { } resultado)
 {
     <div class="alert alert-success" role="status">
-        @if (r.Aplicada)
+        <strong>@(resultado.Aplicada ? "Nota modificada." : "Solicitud enviada al Director.")</strong>
+        @resultado.Estudiante · @resultado.Materia · @Formato.Nota(resultado.NotaAnterior) → @Formato.Nota(resultado.NotaNueva).
+        @if (resultado.IdSolicitud is int folio)
         {
-            <strong>Nota modificada.</strong>
-            <span>@r.Estudiante - @r.Materia: @Formato.Nota(r.NotaAnterior) → @Formato.Nota(r.NotaNueva).</span>
-            @if (r.PromedioNuevo is not null) { <span>Nuevo promedio: <strong>@Formato.Nota(r.PromedioNuevo.Value)</strong>.</span> }
-            <span>El cambio quedó en el historial.</span>
+            <a asp-page="/Profesor/MisSolicitudes">Ver solicitud N.º @folio</a>
         }
-        else
-        {
-            <strong>Solicitud enviada al Director.</strong>
-            <span>@r.Estudiante - @r.Materia: de @Formato.Nota(r.NotaAnterior) a @Formato.Nota(r.NotaNueva). La nota no cambia hasta que el Director la apruebe (solicitud N.º @r.IdSolicitud).</span>
-        }
-        <div class="mt-1">Puede corregir otra nota más abajo.</div>
     </div>
 }
-
 <partial name="_Mensajes" model="Model" />
 
-@if (!Model.SinAsignaciones)
+@if (!solicitud && !Model.SinAsignaciones)
 {
-    <form method="get" class="card card-body mb-3" id="seleccion">
-        <div class="row g-2">
-            <div class="col-12 col-lg-5">
-                <label class="form-label" for="IdAsignacion">Curso y materia</label>
-                <select class="form-select" id="IdAsignacion" name="IdAsignacion" onchange="document.getElementById('IdInscripcion')?.removeAttribute('name'); this.form.submit()">
-                    <option value="">Seleccione...</option>
-                    @foreach (var a in Model.Asignaciones)
-                    {
-                        <option value="@a.IdAsignacionDocente" selected="@(a.IdAsignacionDocente == Model.IdAsignacion)">@a.Etiqueta</option>
-                    }
+    <form method="get" class="academico-panel academico-filtros mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-6 col-xl-3">
+                <label asp-for="IdPeriodo" class="form-label">Periodo</label>
+                <select asp-for="IdPeriodo" class="form-select" required>
+                    <option value="">Seleccione</option>
+                    @foreach (var opcion in Model.Periodos) { <option value="@opcion.Id">@opcion.Texto</option> }
                 </select>
             </div>
-            <div class="col-12 col-sm-6 col-lg-3">
-                <label class="form-label" for="IdPeriodo">Periodo</label>
-                <select class="form-select" id="IdPeriodo" name="IdPeriodo">
-                    <option value="">Seleccione...</option>
-                    @foreach (var p in Model.Periodos)
-                    {
-                        <option value="@p.Id" selected="@(p.Id == Model.IdPeriodo)">@p.Texto</option>
-                    }
+            <div class="col-sm-6 col-xl-3">
+                <label asp-for="IdAsignacion" class="form-label">Curso, paralelo y materia</label>
+                <select asp-for="IdAsignacion" class="form-select" asp-items="Model.OpcionesAsignacion" required>
+                    <option value="">Seleccione</option>
                 </select>
             </div>
-            <div class="col-12 col-sm-6 col-lg-4">
-                <label class="form-label" for="IdInscripcion">Estudiante</label>
-                <select class="form-select" id="IdInscripcion" name="IdInscripcion" disabled="@(Model.IdAsignacion is null)">
-                    <option value="">Seleccione...</option>
-                    @foreach (var e in Model.Estudiantes)
-                    {
-                        <option value="@e.Id" selected="@(e.Id == Model.IdInscripcion)">@e.Texto</option>
-                    }
-                </select>
+            <div class="col-sm-6 col-xl-2">
+                <label asp-for="Evaluacion" class="form-label">Evaluación</label>
+                <input asp-for="Evaluacion" class="form-control" maxlength="150" />
             </div>
+            <div class="col-sm-6 col-xl-3">
+                <label asp-for="Buscar" class="form-label">Estudiante</label>
+                <input asp-for="Buscar" class="form-control" placeholder="Buscar por nombre o CI" maxlength="150" />
+            </div>
+            <div class="col-auto"><button class="btn btn-primary">Buscar</button></div>
         </div>
-        <div class="mt-3"><button type="submit" class="btn btn-primary">Ver notas</button></div>
     </form>
 }
 
-@if (Model.Detalle is { } d)
-{
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-        <div>
-            <h2 class="h5 mb-0">@d.Estudiante</h2>
-            <div class="text-muted">@d.Asignacion.Etiqueta - @d.Periodo</div>
-        </div>
-        <div class="text-end">
-            <div class="small text-muted">Promedio actual</div>
-            <div class="fs-4 fw-semibold">@(d.Promedio is null ? "Sin notas publicadas" : Formato.Nota(d.Promedio.Value))</div>
-        </div>
-    </div>
-
-    @if (d.PeriodoCerrado)
+<div class="@(solicitud ? "academico-solicitud" : "row g-4")">
+    @if (!solicitud && Model.IdAsignacion.HasValue && Model.IdPeriodo.HasValue && Model.MensajeError is null && Model.Notas.Count == 0)
     {
-        <div class="alert alert-warning">El periodo está cerrado. Cambiar una nota requiere la autorización del Director: se enviará una solicitud y la nota no cambiará hasta que la apruebe.</div>
+        <div class="col-12"><p class="alert alert-info">No hay calificaciones para los filtros seleccionados.</p></div>
     }
-
-    @if (d.Calificaciones.Count == 0)
+    @if (!solicitud && Model.Notas.Count > 0)
     {
-        <div class="alert alert-info">El estudiante no tiene calificaciones registradas en esta materia y periodo.</div>
+        <div class="@(nota is null ? "col-12" : "col-xl-7")">
+            <div class="academico-tabla"><div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Estudiante</th><th>Evaluación</th><th>Nota</th><th>Condición</th></tr></thead>
+                    <tbody>
+                    @foreach (var fila in Model.Notas)
+                    {
+                        <tr class="@(fila.Id == nota?.IdCalificacion ? "fila-seleccionada" : null)">
+                            <th scope="row"><a asp-page="./Modificar" asp-route-idAsignacion="@Model.IdAsignacion"
+                                asp-route-idPeriodo="@Model.IdPeriodo" asp-route-seleccion="@fila.Id"
+                                asp-route-buscar="@Model.Buscar" asp-route-evaluacion="@Model.Evaluacion">@fila.Estudiante</a></th>
+                            <td>@fila.Evaluacion</td><td>@Formato.Nota(fila.Nota)</td>
+                            <td><span class="academico-estado" data-estado="@(fila.Cerrado ? "Pendiente" : "Aprobado")">
+                                @(fila.Cerrado ? "Requiere autorización" : "Modificación permitida")
+                            </span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div></div>
+        </div>
     }
-
-    @foreach (var c in d.Calificaciones)
+    @if (detalle is not null && nota is not null)
     {
-        var esActual = Model.Entrada.IdCalificacion == c.IdCalificacion;
-        <div class="card mb-3">
-            <div class="card-body">
-                <div class="d-flex flex-wrap justify-content-between gap-2">
-                    <div>
-                        <div class="fw-semibold">@c.Descripcion</div>
-                        <div class="small text-muted">@c.Tipo - <span class="badge text-bg-secondary">@c.Estado</span> - registrada por @c.RegistradaPor</div>
-                    </div>
-                    <div class="fs-3 fw-semibold">@Formato.Nota(c.Nota)</div>
+        <section class="@(solicitud ? null : "col-xl-5")">
+            @if (solicitud)
+            {
+                <div class="alert alert-primary mb-4">
+                    <h2 class="h5">Revisión requerida por Dirección</h2>
+                    <p class="mb-0">La solicitud quedará pendiente. El Director puede aprobarla o rechazarla.</p>
                 </div>
-
-                @if (c.DeOtroDocente)
+            }
+            <div class="academico-panel">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+                    <div><div class="small text-muted">Calificación seleccionada</div><h2 class="h5 mb-0">@detalle.Estudiante</h2></div>
+                    <span class="academico-estado" data-estado="@(detalle.PeriodoCerrado ? "Pendiente" : "Aprobado")">
+                        @(detalle.PeriodoCerrado ? "Periodo cerrado" : "Periodo abierto")
+                    </span>
+                </div>
+                <dl class="row academico-detalle g-2 mx-0">
+                    @if (solicitud)
+                    {
+                        <div class="col-sm-6"><dt>Profesor solicitante</dt><dd>@User.Identity?.Name</dd></div>
+                        <div class="col-sm-6"><dt>Periodo académico</dt><dd>@detalle.Periodo</dd></div>
+                    }
+                    <div class="col-sm-6"><dt>Materia</dt><dd>@detalle.Asignacion.Materia · @detalle.Asignacion.Grupo</dd></div>
+                    <div class="col-sm-6"><dt>Evaluación</dt><dd>@nota.Descripcion</dd></div>
+                    <div class="col-sm-6"><dt>Calificación actual</dt><dd class="fs-4 fw-semibold mb-0">@Formato.Nota(nota.Nota)</dd></div>
+                    <div class="col-sm-6"><dt>Estado</dt><dd>@nota.Estado</dd></div>
+                </dl>
+                @if (nota.DeOtroDocente) { <p class="text-muted small">Registrada por @nota.RegistradaPor.</p> }
+                @if (nota.SolicitudPendiente)
                 {
-                    <div class="alert alert-warning mt-2 mb-0 py-2">Esta nota la registró otro docente: <strong>@c.RegistradaPor</strong>. Puede continuar con la modificación.</div>
+                    <p class="alert alert-warning">Hay una solicitud pendiente de respuesta del Director.</p>
                 }
-
-                @if (c.Historial.Count > 0)
+                else if (detalle.PeriodoCerrado && !solicitud)
                 {
-                    <details class="mt-2 historial-nota">
-                        <summary>Historial de cambios (@c.Historial.Count)</summary>
-                        <ul class="mb-0 mt-1">
-                            @foreach (var h in c.Historial)
+                    <p class="alert alert-warning">El cambio requiere autorización del Director.</p>
+                    <a class="btn btn-primary" asp-page="./Modificar" asp-route-idAsignacion="@Model.IdAsignacion"
+                       asp-route-idPeriodo="@Model.IdPeriodo" asp-route-seleccion="@nota.IdCalificacion"
+                       asp-route-solicitud="true">Solicitar autorización</a>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Modificar" class="d-grid gap-3">
+                        <input type="hidden" asp-for="IdAsignacion" /><input type="hidden" asp-for="IdPeriodo" />
+                        <input type="hidden" asp-for="IdInscripcion" /><input type="hidden" name="Solicitud" value="@(solicitud ? "true" : "false")" />
+                        <input type="hidden" name="Buscar" value="@Model.Buscar" /><input type="hidden" name="Evaluacion" value="@Model.Evaluacion" />
+                        <input type="hidden" name="Entrada.IdCalificacion" value="@nota.IdCalificacion" />
+                        <div>
+                            <label asp-for="Entrada.NotaNueva" class="form-label">@(solicitud ? "Calificación propuesta" : "Nueva calificación (1–100)")</label>
+                            <input asp-for="Entrada.NotaNueva" class="form-control" inputmode="numeric" pattern="[0-9]{1,3}" required />
+                        </div>
+                        <div>
+                            <label asp-for="Entrada.Motivo" class="form-label">Motivo @(solicitud ? "de la solicitud" : "del cambio")</label>
+                            <textarea asp-for="Entrada.Motivo" class="form-control" maxlength="300" minlength="10" rows="4" required></textarea>
+                        </div>
+                        <div class="d-flex justify-content-end flex-wrap gap-2">
+                            @if (solicitud)
                             {
-                                <li>@Formato.FechaHora(h.FechaHora) - @h.Usuario: @h.Anterior → @h.Nuevo. <em>@h.Motivo</em></li>
+                                <a class="btn btn-outline-secondary" asp-page="./Modificar" asp-route-idAsignacion="@Model.IdAsignacion"
+                                   asp-route-idPeriodo="@Model.IdPeriodo" asp-route-seleccion="@nota.IdCalificacion">Cancelar</a>
                             }
-                        </ul>
-                    </details>
-                }
-                else
-                {
-                    <div class="small text-muted mt-2">Sin cambios registrados.</div>
-                }
-
-                @if (c.SolicitudPendiente)
-                {
-                    <div class="alert alert-info mt-3 mb-0 py-2">Hay una solicitud pendiente de respuesta del Director para esta calificación.</div>
-                }
-                else
-                {
-                    <form method="post" asp-page-handler="Modificar" class="mt-3">
-                        <input type="hidden" name="IdAsignacion" value="@d.Asignacion.IdAsignacionDocente" />
-                        <input type="hidden" name="IdPeriodo" value="@d.IdPeriodo" />
-                        <input type="hidden" name="IdInscripcion" value="@d.IdInscripcion" />
-                        <input type="hidden" name="Entrada.IdCalificacion" value="@c.IdCalificacion" />
-                        <div class="row g-2">
-                            <div class="col-12 col-sm-4 col-lg-2">
-                                <label class="form-label" for="nota_@c.IdCalificacion">Nueva nota (1-100)</label>
-                                <input class="form-control" id="nota_@c.IdCalificacion" name="Entrada.NotaNueva" inputmode="decimal"
-                                       value="@(esActual ? Model.Entrada.NotaNueva : "")" required />
-                            </div>
-                            <div class="col-12 col-sm-8 col-lg-7">
-                                <label class="form-label" for="motivo_@c.IdCalificacion">Motivo del cambio (mínimo 10 caracteres)</label>
-                                <input class="form-control" id="motivo_@c.IdCalificacion" name="Entrada.Motivo" maxlength="300" minlength="10"
-                                       value="@(esActual ? Model.Entrada.Motivo : "")" required />
-                            </div>
-                            <div class="col-12 col-lg-3 d-flex align-items-end">
-                                <button type="submit" class="btn @(d.PeriodoCerrado ? "btn-warning" : "btn-primary") w-100">
-                                    @(d.PeriodoCerrado ? "Enviar solicitud al Director" : "Guardar cambio")
-                                </button>
-                            </div>
+                            <button class="btn btn-primary">@(solicitud ? "Enviar solicitud al Director" : "Guardar cambio")</button>
                         </div>
                     </form>
                 }
+                @if (nota.Historial.Count > 0)
+                {
+                    <details class="mt-3 historial-nota">
+                        <summary>Historial de cambios (@nota.Historial.Count)</summary>
+                        <ul class="mt-2 mb-0">
+                        @foreach (var cambio in nota.Historial)
+                        {
+                            <li>
+                                @Formato.FechaHora(cambio.FechaHora) · @cambio.Usuario ·
+                                @(cambio.Anterior is null ? $"Registro: {cambio.Nuevo}" : $"{cambio.Anterior} → {cambio.Nuevo}").
+                                @cambio.Motivo
+                            </li>
+                        }
+                        </ul>
+                    </details>
+                }
             </div>
-        </div>
+        </section>
     }
-}
+</div>

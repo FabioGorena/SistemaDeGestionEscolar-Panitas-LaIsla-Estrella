@@ -19,14 +19,20 @@ public class ModificarModel(UsuarioActual usuario, ModificacionCalificacionServi
     [BindProperty(SupportsGet = true)] public int? IdAsignacion { get; set; }
     [BindProperty(SupportsGet = true)] public int? IdPeriodo { get; set; }
     [BindProperty(SupportsGet = true)] public int? IdInscripcion { get; set; }
+    [BindProperty(SupportsGet = true)] public int? Seleccion { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Buscar { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Evaluacion { get; set; }
+    [BindProperty(SupportsGet = true)] public bool Solicitud { get; set; }
     [BindProperty] public EntradaModificacion Entrada { get; set; } = new();
 
     public bool SinAsignaciones { get; private set; }
     public List<AsignacionInfo> Asignaciones { get; private set; } = [];
     public List<ItemSeleccion> Periodos { get; private set; } = [];
-    public List<ItemSeleccion> Estudiantes { get; private set; } = [];
+    public List<NotaListado> Notas { get; private set; } = [];
     public DetalleNotasEstudiante? Detalle { get; private set; }
+    public CalificacionVista? NotaSeleccionada { get; private set; }
     public ResultadoModificacion? Resultado { get; private set; }
+    public int? Gestion { get; private set; }
 
     public async Task OnGetAsync()
     {
@@ -41,6 +47,8 @@ public class ModificarModel(UsuarioActual usuario, ModificacionCalificacionServi
         {
             var persona = usuario.IdPersona ?? throw new ErrorNegocio("Su usuario no está vinculado a una persona.");
             var detalle = await servicio.ConsultarAsync(persona, IdAsignacion ?? 0, IdPeriodo ?? 0, IdInscripcion ?? 0);
+            if (!detalle.Calificaciones.Any(c => c.IdCalificacion == Entrada.IdCalificacion))
+                throw new ErrorNegocio("La calificación no corresponde a los filtros seleccionados.");
             resultado = detalle.PeriodoCerrado
                 ? await servicio.SolicitarAsync(usuario.IdUsuario, persona, Entrada.IdCalificacion, Entrada.NotaNueva, Entrada.Motivo)
                 : await servicio.ModificarAsync(usuario.IdUsuario, persona, Entrada.IdCalificacion, Entrada.NotaNueva, Entrada.Motivo);
@@ -48,8 +56,9 @@ public class ModificarModel(UsuarioActual usuario, ModificacionCalificacionServi
         if (ok)
         {
             GuardarTemporal("Resultado", resultado);
-            return RedirectToPage(new { IdAsignacion, IdPeriodo, IdInscripcion });
+            return RedirectToPage(new { IdAsignacion, IdPeriodo, IdInscripcion, Seleccion = Entrada.IdCalificacion, Buscar, Evaluacion });
         }
+        Seleccion = Entrada.IdCalificacion;
         await CargarAsync();
         return Page();
     }
@@ -67,10 +76,15 @@ public class ModificarModel(UsuarioActual usuario, ModificacionCalificacionServi
                 return;
             }
             Periodos = await servicio.ListarPeriodosAsync();
-            if (IdAsignacion is null) return;
-            Estudiantes = await servicio.ListarEstudiantesAsync(persona, IdAsignacion.Value);
-            if (IdPeriodo is null || IdInscripcion is null) return;
+            Gestion = (await contexto.GestionVigenteAsync()).Anio;
+            if (IdAsignacion is null || IdPeriodo is null) return;
+            Notas = await servicio.BuscarAsync(persona, IdAsignacion.Value, IdPeriodo.Value, Buscar, Evaluacion, HttpContext.RequestAborted);
+            if (Seleccion is int seleccion)
+                IdInscripcion = Notas.FirstOrDefault(n => n.Id == seleccion)?.IdInscripcion ?? IdInscripcion;
+            if (IdInscripcion is null) return;
             Detalle = await servicio.ConsultarAsync(persona, IdAsignacion.Value, IdPeriodo.Value, IdInscripcion.Value);
+            NotaSeleccionada = Seleccion is int idNota ? Detalle.Calificaciones.FirstOrDefault(n => n.IdCalificacion == idNota)
+                : Detalle.Calificaciones.FirstOrDefault();
         });
     }
 
