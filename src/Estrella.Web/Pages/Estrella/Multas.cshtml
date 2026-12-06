@@ -1,30 +1,184 @@
 @page
+@model global::Estrella.Web.Pages.Estrella.MultasModel
 @{
-    ViewData["Title"] = "Gestión de multas y restricciones (CU06)";
+    ViewData["Title"] = "Restricciones de Biblioteca (CU 6)";
     ViewData["Seccion"] = "Biblioteca";
-    var opera = User.IsInRole(RolesEstrella.Bibliotecario);
+    var estados = new[] { "Activa", "Vencida", "Finalizada", "Anulada" };
+    var ahora = Model.Ahora;
 }
-<partial name="_Cabecera" model='new Cabecera("Gestión de multas y restricciones (CU06)", "Reglas de sanción y restricciones aplicadas a personas usuarias de biblioteca.")' />
-<div class="content-with-detail">
-    <section class="card section-card">
-        <h2>Restricciones de préstamo</h2>
-        <fieldset class="form-grid" disabled>
-            <div class="field"><label for="buscar">Buscar persona</label><input id="buscar" type="search" /></div>
-            <div class="field"><label for="estado">Estado</label><select id="estado"><option>Todas</option><option>Vigente</option>
-                <option>Finalizada</option><option>Anulada</option></select></div>
-        </fieldset>
-        <partial name="_Estado" model='PanelEstado.Pendiente("CU06 conectará las restricciones registradas y su vigencia.")' />
-    </section>
-    <section class="card section-card detail-panel">
-        <h2>Detalle de restricción</h2>
-        <p>Mostrará la regla aplicada, la incidencia y su período de vigencia.</p>
-        @if (opera)
-        {
-            <div class="button-row">
-                <button type="button" class="button button-primary" disabled>Crear regla</button>
-                <button type="button" class="button button-secondary" disabled>Aplicar restricción</button>
-                <button type="button" class="button button-secondary" disabled>Finalizar restricción</button>
+<partial name="_Cabecera" model='new Cabecera("Restricciones de Biblioteca (CU 6)", "Consulta restricciones y regulariza las incidencias de los préstamos.")' />
+<div class="button-row"><a class="button button-secondary" asp-page="/Estrella/ReglasMulta">Ver reglas de multa</a></div>
+@if (Model.Confirmacion is { } confirmacion)
+{
+    <p class="card resultado-operacion" role="status"><sge-icon name="check_circle" /> @confirmacion</p>
+}
+@if (Model.ErrorConsulta is not null)
+{
+    <partial name="_Estado" model="Model.ErrorConsulta" />
+}
+<div asp-validation-summary="All"></div>
+@if (Model.PuedeOperar)
+{
+    <section class="card section-card stack">
+        <h2>Aplicar una restricción por incidencia</h2>
+        <form method="get" class="form-grid">
+            <div class="field"><label for="prestamo">Préstamo con incidencias</label>
+                <select id="prestamo" name="prestamo" required>
+                    <option value="">Seleccionar préstamo</option>
+                    @foreach (var opcion in Model.Prestamos)
+                    {
+                        <option value="@opcion.Id" selected="@(Model.Busqueda == opcion.Id)">
+                            @opcion.Prestatario · Préstamo #@opcion.Id
+                        </option>
+                    }
+                </select>
             </div>
+            <div class="button-row form-actions"><button class="button button-secondary" disabled="@(Model.Prestamos.Count == 0)">Ver incidencias</button></div>
+        </form>
+        @if (Model.Prestamos.Count == 0 && Model.ErrorConsulta is null)
+        {
+            <p>No hay préstamos con daños o pérdidas registrados.</p>
+        }
+        @if (Model.Prestamo is { } prestamo)
+        {
+            <p>Préstamo #@prestamo.Id · Prestatario: @prestamo.Prestatario</p>
+            var incidencias = prestamo.Unidades.Where(u => u.Resultado is "Danado" or "Perdido").ToArray();
+            @if (incidencias.Length == 0)
+            {
+                <p>Este préstamo no tiene daños ni pérdidas registrados.</p>
+            }
+            else
+            {
+                <div class="table-scroll"><table>
+                    <thead><tr><th>Inventario</th><th>Recurso</th><th>Incidencia</th><th>Observaciones</th><th>Acción</th></tr></thead>
+                    <tbody>
+                    @foreach (var unidad in incidencias)
+                    {
+                        <tr><td>@unidad.Codigo</td><td>@unidad.Recurso</td>
+                            <td>@BibliotecaPaginaModel.Etiqueta(unidad.Resultado)</td><td>@unidad.Observaciones</td>
+                            <td><a asp-page="/Estrella/Multas" asp-route-prestamo="@prestamo.Id" asp-route-incidencia="@unidad.IdIncidencia" asp-fragment="aplicar">Seleccionar @unidad.Codigo</a></td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+            @if (Model.Incidencia is { } incidencia)
+            {
+                <h3 id="aplicar">Incidencia de @incidencia.Codigo · @BibliotecaPaginaModel.Etiqueta(incidencia.Resultado)</h3>
+                @if (Model.Compatibles.Count == 0)
+                {
+                    <p>No hay reglas vigentes pendientes de aplicar a esta incidencia.</p>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Aplicar" class="form-grid">
+                        <input type="hidden" name="prestamo" value="@prestamo.Id" />
+                        <input type="hidden" name="incidencia" value="@incidencia.IdIncidencia" />
+                        <div class="field"><label asp-for="Regla">Regla vigente</label><select asp-for="Regla" required>
+                            <option value="">Seleccionar regla</option>
+                            @foreach (var regla in Model.Compatibles)
+                            {
+                                <option value="@regla.Id">@regla.Nombre · @BibliotecaPaginaModel.Etiqueta(regla.Tipo)</option>
+                            }
+                        </select></div>
+                        <div class="field"><label asp-for="Motivo">Motivo aplicado</label>
+                            <textarea asp-for="Motivo" rows="2" maxlength="300" required></textarea></div>
+                        <div class="button-row form-actions"><button class="button button-primary">Aplicar restricción</button></div>
+                    </form>
+                }
+            }
         }
     </section>
-</div>
+}
+<section class="card section-card stack">
+    <h2 id="restricciones-listado">Restricciones registradas</h2>
+    <form method="get" class="form-grid">
+        <div class="field"><label for="persona">Persona</label>
+            <select id="persona" name="persona">
+                <option value="">Todas las personas</option>
+                @foreach (var persona in Model.Personas)
+                {
+                    <option value="@persona.Id" selected="@(Model.Persona == persona.Id)">@persona.Nombre</option>
+                }
+            </select>
+        </div>
+        <div class="field"><label for="estado">Vigencia</label>
+            <select id="estado" name="estado"><option value="">Todas</option>
+            @foreach (var estado in estados)
+            {
+                <option value="@estado" selected="@(Model.Estado == estado)">@estado</option>
+            }
+            </select></div>
+        <div class="button-row form-actions"><button class="button button-secondary">Filtrar</button>
+            <a class="button button-secondary" asp-page="/Estrella/Multas">Limpiar</a></div>
+    </form>
+    @if (Model.Impedimentos.Count > 0)
+    {
+        <section class="stack" aria-label="Suspensiones de préstamo vigentes">
+            <h3>Préstamo suspendido</h3>
+            <ul>
+            @foreach (var impedimento in Model.Impedimentos)
+            {
+                <li>#@impedimento.Id · @impedimento.Regla · @(impedimento.Fin is DateTime fin ? $"Hasta {fin:g}" : "Sin fecha final")</li>
+            }
+            </ul>
+        </section>
+    }
+    @if (Model.Restricciones is { } listado)
+    {
+        @if (listado.Total == 0)
+        {
+            <p>No se encontraron restricciones.</p>
+        }
+        else
+        {
+            <div class="table-scroll"><table>
+                <thead><tr><th>Persona</th><th>Regla y motivo</th><th>Vigencia</th><th>Incidencia</th>@if (Model.PuedeOperar) { <th>Acción</th> }</tr></thead>
+                <tbody>
+                @foreach (var r in listado.Items)
+                {
+                    <tr>
+                        <td>@r.Persona</td>
+                        <td><strong>#@r.Id · @r.Regla</strong><br />@BibliotecaPaginaModel.Etiqueta(r.Tipo)<br />@r.Motivo</td>
+                        <td>
+                            <strong>@(r.Activa(ahora) ? "Activa" : r.Estado != "Vigente" ? r.Estado : r.Fin <= ahora ? "Vencida" : "Programada")</strong><br />
+                            @r.Inicio.ToString("g") · @(r.Fin?.ToString("g") ?? "Sin fecha final")
+                        </td>
+                        <td>
+                            @if (r.PrestamoRelacionado is int id)
+                            {
+                                <span>Préstamo #@id</span>
+                                @if (r.Codigo is { } codigo)
+                                {
+                                    <span> · @codigo · @BibliotecaPaginaModel.Etiqueta(r.Resultado)</span><br />@r.Observaciones
+                                }
+                                else
+                                {
+                                    <span> · Vencimiento detectado</span>
+                                }
+                            }
+                            else
+                            {
+                                <span>Sin incidencia vinculada</span>
+                            }
+                        </td>
+                        @if (Model.PuedeOperar)
+                        {
+                            <td>
+                                @if (r.Estado == "Vigente")
+                                {
+                                    <form method="post" asp-page-handler="Finalizar" asp-route-persona="@Model.Persona"
+                                          asp-route-estado="@Model.Estado" asp-route-pagina="@listado.PaginaActual" data-confirmar="Finalizar restricción" data-confirmar-detalle="Se finalizará solamente la restricción #@r.Id.">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <button class="button button-secondary" aria-label="Finalizar restricción #@r.Id">Finalizar</button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            <partial name="_PaginacionConsulta" model='PaginacionConsulta.Para(listado, "/Estrella/Multas", SgeUi.Filtros(("persona", Model.Persona), ("estado", Model.Estado)))' />
+        }
+    }
+</section>

@@ -28,6 +28,7 @@ public static class Navegacion
         new("/Estrella/Uso/Index", "/Estrella/Uso", Politicas.Administracion),
         new("/Estrella/Uso/Detalle", "/Estrella/Uso/Detalle", Politicas.Administracion, true),
         new("/Estrella/Multas", "/Estrella/Multas", Politicas.Administracion),
+        new("/Estrella/ReglasMulta", "/Estrella/ReglasMulta", Politicas.Administracion),
         new("/Estrella/Notificaciones", "/Estrella/Notificaciones", Politicas.Portal),
         new("/Estrella/Alertas", "/Estrella/Alertas", Politicas.Administracion)
     ]);

@@ -1,0 +1,113 @@
+@page
+@using global::Estrella.Application.Biblioteca
+@model global::Estrella.Web.Pages.Estrella.ReglasMultaModel
+@{
+    ViewData["Title"] = "Reglas de multa (CU 6)";
+    ViewData["Seccion"] = "Biblioteca";
+    var pagina = Model.Reglas?.PaginaActual ?? 1;
+}
+<a class="back-link" asp-page="/Estrella/Multas"><sge-icon name="arrow_back" /> Volver a restricciones</a>
+<partial name="_Cabecera" model='new Cabecera("Reglas de multa (CU 6)", "Consulta y administra las reglas de Biblioteca.")' />
+@if (Model.Confirmacion is { } confirmacion)
+{
+    <p class="card resultado-operacion" role="status"><sge-icon name="check_circle" /> @confirmacion</p>
+}
+@if (Model.ErrorConsulta is not null)
+{
+    <partial name="_Estado" model="Model.ErrorConsulta" />
+}
+<div asp-validation-summary="All"></div>
+@if (Model.Reglas is { } reglas)
+{
+    <section class="card section-card stack">
+        <div class="button-row">
+            <h2>Catálogo de reglas</h2>
+            @if (Model.PuedeOperar && Model.Editar is null)
+            {
+                <a class="button button-primary" href="#regla-formulario"><sge-icon name="add" /> Registrar multa</a>
+            }
+        </div>
+        @if (reglas.Total == 0)
+        {
+            <p>Todavía no hay reglas registradas.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th>Nombre</th><th>Causa</th><th>Tipo</th><th>Duración</th><th>Vigente desde</th><th>Estado</th>@if (Model.PuedeOperar) { <th>Acciones</th> }</tr></thead>
+                    <tbody>
+                    @foreach (var regla in reglas.Items)
+                    {
+                        <tr>
+                            <td>@regla.Nombre</td><td>@BibliotecaPaginaModel.Etiqueta(regla.Causa)</td>
+                            <td>@BibliotecaPaginaModel.Etiqueta(regla.Tipo)</td>
+                            <td>@(regla.Dias is int dias ? $"{dias} días" : "Sin plazo")</td>
+                            <td>@(regla.Activa ? regla.Desde.ToString("g") : "—")</td>
+                            <td>@(regla.Activa ? "Activa" : "Inactiva")</td>
+                            @if (Model.PuedeOperar)
+                            {
+                                <td>
+                                    <div class="button-row">
+                                        <a class="button button-secondary" asp-page="/Estrella/ReglasMulta"
+                                           asp-route-editar="@regla.Id" asp-route-pagina="@pagina" asp-fragment="regla-formulario"
+                                           aria-label="Editar @regla.Nombre">Editar</a>
+                                        <form method="post" asp-page-handler="CambiarEstado">
+                                            <input type="hidden" name="id" value="@regla.Id" />
+                                            <input type="hidden" name="activa" value="@((!regla.Activa).ToString().ToLowerInvariant())" />
+                                            <input type="hidden" name="pagina" value="@pagina" />
+                                            <button class="button button-secondary" aria-label="@(regla.Activa ? "Inactivar" : "Activar") @regla.Nombre">
+                                                @(regla.Activa ? "Inactivar" : "Activar")
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_PaginacionConsulta" model='PaginacionConsulta.Para(reglas, "/Estrella/ReglasMulta", new Dictionary<string, string>())' />
+        }
+    </section>
+}
+@if (Model.PuedeOperar)
+{
+    <section id="regla-formulario" class="card section-card stack">
+        <h2>@(Model.Editar is null ? "Registrar multa" : "Editar regla de multa")</h2>
+        @if (Model.Editar is null)
+        {
+            <p>La regla queda activa al registrarla. Mantené una sola regla activa de retraso. Para daño se usa la regla operativa activada más recientemente.</p>
+        }
+        <form method="post" asp-page="/Estrella/ReglasMulta" asp-route-pagina="@pagina" asp-route-editar="@Model.Editar" class="form-grid">
+            <div class="field"><label asp-for="Entrada.Nombre">Nombre</label><input asp-for="Entrada.Nombre" required maxlength="100" /></div>
+            <div class="field"><label asp-for="Entrada.Causa">Causa</label><select asp-for="Entrada.Causa" required>
+                <option value="">Seleccionar causa</option>
+                @foreach (var causa in ControlBiblioteca.Causas)
+                {
+                    <option value="@causa">@BibliotecaPaginaModel.Etiqueta(causa)</option>
+                }
+            </select></div>
+            <div class="field"><label asp-for="Entrada.Tipo">Tipo de restricción</label><select asp-for="Entrada.Tipo" required>
+                <option value="">Seleccionar tipo</option>
+                @foreach (var tipo in ControlBiblioteca.Tipos)
+                {
+                    <option value="@tipo">@BibliotecaPaginaModel.Etiqueta(tipo)</option>
+                }
+            </select>
+            <small>El límite de cantidad se puede catalogar. Su aplicación requiere un campo para guardar el máximo.</small></div>
+            <div class="field"><label asp-for="Entrada.Dias">Duración en días (opcional)</label>
+                <input asp-for="Entrada.Dias" min="1" aria-describedby="duracion-ayuda" />
+                <small id="duracion-ayuda">Dejá el campo vacío para una restricción sin fecha final.</small></div>
+            <div class="button-row form-actions">
+                <button class="button button-primary"><sge-icon name="@(Model.Editar is null ? "add" : "save")" />
+                    @(Model.Editar is null ? "Registrar multa" : "Guardar cambios")</button>
+                @if (Model.Editar is not null)
+                {
+                    <a class="button button-secondary" asp-page="/Estrella/ReglasMulta" asp-route-pagina="@pagina">Cancelar</a>
+                }
+            </div>
+        </form>
+    </section>
+}
