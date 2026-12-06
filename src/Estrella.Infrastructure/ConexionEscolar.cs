@@ -1,6 +1,7 @@
 using Estrella.Application;
 using Estrella.Application.Acceso;
 using Estrella.Application.Alertas;
+using Estrella.Application.Biblioteca;
 using Estrella.Application.Gestion;
 using Estrella.Application.Prestamos;
 using Estrella.Application.Recursos;
@@ -26,6 +27,7 @@ public static class RegistroInfrastructure
         services.AddScoped<ILecturaHistorial, LecturaHistorialSql>();
         services.AddScoped<ILecturaUso, LecturaUsoSql>();
         services.AddScoped<IAlertasEstrella, AlertasSql>();
+        services.AddScoped<IDatosBiblioteca, BibliotecaSql>();
         services.AddScoped<AprovisionamientoCuentas>();
         return services;
     }

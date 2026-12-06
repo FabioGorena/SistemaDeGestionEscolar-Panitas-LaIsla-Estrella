@@ -1,30 +1,122 @@
 @page "{idPrestamo:int?}"
+@model global::Estrella.Web.Pages.Estrella.DevolucionesModel
 @{
-    ViewData["Title"] = "Gestionar devolución (CU03)";
+    ViewData["Title"] = "Devoluciones (CU03)";
     ViewData["Seccion"] = "Biblioteca";
-    var referencia = ViewContext.RouteData.Values["idPrestamo"]?.ToString();
 }
-<a class="back-link" asp-page="/Estrella/Prestamos"><sge-icon name="arrow_back" /> Volver a préstamos</a>
-<partial name="_Cabecera" model='new Cabecera("Gestionar devolución (CU03)", "Registro de devoluciones parciales o totales y del estado de cada ejemplar.")' />
-<div class="split-grid">
-    <section class="card section-card">
-        <h2>Información original del préstamo</h2>
-        <fieldset class="form-grid" disabled>
-            <div class="field"><label for="prestamo">Identificador del préstamo</label><input id="prestamo" value="@referencia" /></div>
-            <div class="button-row form-actions"><button class="button button-secondary" type="button" disabled>Buscar préstamo</button></div>
-        </fieldset>
-        <partial name="_Estado" model='PanelEstado.Pendiente("CU03 habilitará la consulta del préstamo y de sus ejemplares pendientes.")' />
-    </section>
-    <section class="card section-card">
-        <h2>Registro de devolución</h2>
-        <fieldset class="stack" disabled>
-            <div class="form-grid">
-                <div class="field"><label for="fecha">Fecha y hora real</label><input id="fecha" type="datetime-local" /></div>
-                <div class="field"><label for="condicion">Resultado del ejemplar</label><select id="condicion">
-                    <option>Bueno</option><option>Dañado</option><option>Perdido</option></select></div>
-            </div>
-            <div class="field"><label for="notas">Observaciones</label><textarea id="notas" rows="3" maxlength="400"></textarea></div>
-            <button type="button" class="button button-primary" disabled>Registrar devolución</button>
-        </fieldset>
-    </section>
-</div>
+<partial name="_Cabecera" model='new Cabecera("Devoluciones (CU03)", "Recibí ejemplares entregados o reportá los que faltan.")' />
+@if (Model.Confirmacion is { } confirmacion)
+{
+    <p class="card resultado-operacion" role="status"><sge-icon name="check_circle" /> @confirmacion</p>
+}
+@if (Model.ErrorConsulta is not null)
+{
+    <partial name="_Estado" model="Model.ErrorConsulta" />
+}
+<div asp-validation-summary="All"></div>
+<section class="card section-card stack">
+    <form method="get" asp-page="/Estrella/Devoluciones" asp-route-idPrestamo="" class="form-grid">
+        <div class="field"><label for="buscar">Préstamo</label>
+            <select id="buscar" name="buscar" required>
+                <option value="">Seleccionar préstamo</option>
+                @foreach (var opcion in Model.Prestamos)
+                {
+                    <option value="@opcion.Id" selected="@(Model.Busqueda == opcion.Id)">
+                        @opcion.Prestatario · Préstamo #@opcion.Id · @(opcion.Estado == "Devuelto" && opcion.ConPerdida ? "Cerrado con pérdida" : BibliotecaPaginaModel.Etiqueta(opcion.Estado))
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="button-row form-actions"><button class="button button-secondary" disabled="@(Model.Prestamos.Count == 0)">Ver préstamo</button></div>
+    </form>
+    @if (Model.Prestamos.Count == 0 && Model.ErrorConsulta is null)
+    {
+        <p>No hay préstamos con ejemplares registrados.</p>
+    }
+    @if (Model.Prestamo is { } prestamo)
+    {
+        var cerradoConPerdida = prestamo.Estado == "Devuelto" && prestamo.Unidades.Any(u => u.Resultado == "Perdido");
+        <h2>Préstamo #@prestamo.Id · @prestamo.Prestatario</h2>
+        <p>@(cerradoConPerdida ? "Cerrado con pérdida" : BibliotecaPaginaModel.Etiqueta(prestamo.Estado)) · Devolución prevista @prestamo.FechaPrevista.ToString("g")</p>
+        <div class="button-row">
+            <a class="button button-secondary" asp-page="/Estrella/Multas" asp-route-persona="@prestamo.IdPersona"
+               asp-fragment="restricciones-listado">Ver restricciones del prestatario</a>
+        </div>
+        @if (prestamo.AdmiteDevolucion && Model.Pendientes.Count > 0)
+        {
+            <h3>Recibir ejemplares</h3>
+            <p>Marcá solo los que se entregaron. Un ejemplar recibido con daño genera la restricción por daño.</p>
+            @if (Model.FueraDePlazo)
+            {
+                <p>El préstamo está fuera de plazo. La restricción se genera automáticamente y se vincula al registrar la recepción.</p>
+            }
+            <form method="post" asp-page="/Estrella/Devoluciones" asp-route-idPrestamo="@prestamo.Id" class="stack">
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Inventario</th><th>Recurso</th><th>Recepción</th><th>Observaciones</th></tr></thead>
+                        <tbody>
+                        @for (var i = 0; i < Model.Pendientes.Count; i++)
+                        {
+                            var unidad = Model.Pendientes[i];
+                            <tr><td>@unidad.Codigo</td><td>@unidad.Recurso</td><td><div class="field">
+                                <input type="hidden" asp-for="Unidades[i].Id" />
+                                <select asp-for="Unidades[i].Resultado" aria-label="Recepción de @unidad.Codigo">
+                                    <option value="">Dejar pendiente</option>
+                                    <option value="Bueno">Recibido en buen estado</option>
+                                    <option value="Danado">Recibido con daño</option>
+                                </select>
+                            </div></td><td><div class="field"><input asp-for="Unidades[i].Observaciones" maxlength="300" aria-label="Observaciones de @unidad.Codigo" /></div></td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="button-row"><button class="button button-primary"><sge-icon name="assignment_return" /> Registrar recepción</button></div>
+            </form>
+            <details class="resource-disclosure" open="@Model.AbrirReporte">
+                <summary>Reportar pérdida o robo</summary>
+                <form method="post" asp-page-handler="Reportar" asp-route-idPrestamo="@prestamo.Id" class="stack">
+                    <p>Usá este reporte para ejemplares que no fueron entregados. El robo se registra como pérdida con una observación.</p>
+                    <div class="table-scroll">
+                        <table>
+                            <thead><tr><th>Inventario</th><th>Recurso</th><th>Incidencia</th><th>Observaciones</th></tr></thead>
+                            <tbody>
+                            @for (var i = 0; i < Model.Pendientes.Count; i++)
+                            {
+                                var unidad = Model.Pendientes[i];
+                                <tr><td>@unidad.Codigo</td><td>@unidad.Recurso</td><td><div class="field">
+                                    <input type="hidden" asp-for="Reportes[i].Id" />
+                                    <select asp-for="Reportes[i].Resultado" aria-label="Incidencia de @unidad.Codigo">
+                                        <option value="">Dejar pendiente</option>
+                                        <option value="Perdido">Pérdida</option>
+                                        <option value="Robado">Robo</option>
+                                    </select>
+                                </div></td><td><div class="field"><input asp-for="Reportes[i].Observaciones" maxlength="300" aria-label="Observaciones de @unidad.Codigo" /></div></td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="button-row"><button class="button button-secondary">Guardar reporte</button></div>
+                </form>
+            </details>
+        }
+        @if (prestamo.Unidades.Any(u => u.IdIncidencia is not null))
+        {
+            <h3>Ejemplares procesados</h3>
+            <div class="table-scroll"><table>
+                <thead><tr><th>Inventario</th><th>Recurso</th><th>Resultado</th><th>Observaciones</th></tr></thead>
+                <tbody>
+                @foreach (var unidad in prestamo.Unidades.Where(u => u.IdIncidencia is not null))
+                {
+                    <tr><td>@unidad.Codigo</td><td>@unidad.Recurso</td><td><div class="field">@(unidad.Resultado switch
+                    {
+                        "Bueno" => "Recibido en buen estado",
+                        "Danado" => "Recibido con daño",
+                        "Perdido" => "No entregado · pérdida o robo",
+                        _ => BibliotecaPaginaModel.Etiqueta(unidad.Resultado)
+                    })</td><td>@unidad.Observaciones</td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    }
+</section>
