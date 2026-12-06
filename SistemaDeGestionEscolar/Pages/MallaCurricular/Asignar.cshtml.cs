@@ -1,18 +1,20 @@
 using System.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using PanitasMalla.Data;
-using PanitasMalla.Models;
-using PanitasMalla.ViewModels;
-namespace PanitasMalla.Controllers;
-public class ControlAsignacionMaterias(EscolarContext db) : Controller
+using SistemaDeGestionEscolar.Modulos.Malla.Data;
+using SistemaDeGestionEscolar.Modulos.Malla.Models;
+using SistemaDeGestionEscolar.Modulos.Malla.ViewModels;
+namespace SistemaDeGestionEscolar.Pages.MallaCurricular;
+public class AsignarModel(EscolarContext db) : PageModel
 {
-    [HttpGet]
-    public async Task<IActionResult> Index(FiltrosMalla filtros) => View("AsignacionMateriasView", await ConsultasMalla.CargarFiltros(db,filtros,false));
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ConfirmarAsignacion(ConfirmacionMalla entrada)
+    public MallaViewModel Datos { get; private set; } = new();
+
+    public async Task OnGetAsync(FiltrosMalla filtros)
+        => Datos = await ConsultasMalla.CargarFiltros(db, filtros, false);
+    public async Task<IActionResult> OnPostConfirmarAsignacionAsync(ConfirmacionMalla entrada)
     {
-        IActionResult Volver() => RedirectToAction(nameof(Index), new { entrada.IdGestion, entrada.IdCurso, entrada.IdParalelo });
+        IActionResult Volver() => RedirectToPage("/MallaCurricular/Asignar", new { entrada.IdGestion, entrada.IdCurso, entrada.IdParalelo });
         if (!ModelState.IsValid || !entrada.Completos || !entrada.ListaConfirmada) { TempData["Error"]="Selecciona filtros válidos y confirma desde la pantalla de asignación."; return Volver(); }
         var ids = entrada.MateriasIds.Distinct().ToList();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -27,7 +29,7 @@ public class ControlAsignacionMaterias(EscolarContext db) : Controller
             if (malla == null)
             {
                 if(ids.Count==0) { TempData["Error"]="Asigna al menos una materia para crear la malla."; return Volver(); }
-                malla = new MallaCurricular { IdGestion=entrada.IdGestion, IdCurso=entrada.IdCurso, IdParalelo=entrada.IdParalelo };
+                malla = new SistemaDeGestionEscolar.Modulos.Malla.Models.MallaCurricular { IdGestion=entrada.IdGestion, IdCurso=entrada.IdCurso, IdParalelo=entrada.IdParalelo };
                 db.Mallas.Add(malla);
             }
             foreach(var a in malla.Asignaciones)

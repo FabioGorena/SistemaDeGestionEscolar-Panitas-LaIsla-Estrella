@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using PanitasMalla.Models;
-namespace PanitasMalla.Data;
+using SistemaDeGestionEscolar.Modulos.Malla.Models;
+namespace SistemaDeGestionEscolar.Modulos.Malla.Data;
 public static class DatosDemo
 {
     public static async Task Inicializar(EscolarContext db)

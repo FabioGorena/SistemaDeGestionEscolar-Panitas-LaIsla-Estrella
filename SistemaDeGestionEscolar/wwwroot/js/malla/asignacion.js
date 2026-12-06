@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
  const form = document.getElementById('guardar'); if (!form) return;
  const disponibles=document.getElementById('disponibles'), asignadas=document.getElementById('asignadas');
  const ids=()=>Array.from(asignadas.querySelectorAll('.option'),e=>Number(e.dataset.id)).sort((a,b)=>a-b);
@@ -33,3 +33,4 @@
  document.getElementById('filtros').addEventListener('submit',e=>{if(pendientes()&&!window.confirm('Hay cambios sin guardar. ¿Deseas descartarlos?'))e.preventDefault();});
  actualizar();
 })();
+

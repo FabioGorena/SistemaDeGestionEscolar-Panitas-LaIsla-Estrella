@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using PanitasMalla.Models;
-using PanitasMalla.ViewModels;
-namespace PanitasMalla.Data;
+using SistemaDeGestionEscolar.Modulos.Malla.Models;
+using SistemaDeGestionEscolar.Modulos.Malla.ViewModels;
+namespace SistemaDeGestionEscolar.Modulos.Malla.Data;
 public static class ConsultasMalla
 {
     public static IQueryable<MallaCurricular> Buscar(EscolarContext db, FiltrosMalla f) => db.Mallas.Where(m => m.IdGestion == f.IdGestion && m.IdCurso == f.IdCurso && m.IdParalelo == f.IdParalelo);

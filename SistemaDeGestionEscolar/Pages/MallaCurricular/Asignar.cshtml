@@ -1,0 +1,19 @@
+@page
+@model SistemaDeGestionEscolar.Pages.MallaCurricular.AsignarModel
+@{ Layout = "/Pages/MallaCurricular/_LayoutMalla.cshtml"; }
+@{ ViewData["Title"]="Asignar materias a cursos"; }
+<div class="page-heading"><div><span class="eyebrow">MALLA CURRICULAR</span><h1>Asignar materias a cursos</h1><p>Configura las materias que corresponden a cada curso y paralelo.</p></div><span class="case">CU03</span></div>
+@if(TempData["Exito"] is string exito){<div class="alert success" role="status">@exito</div>}
+@if(TempData["Error"] is string error){<div class="alert danger" role="alert">@error</div>}
+@if(Model.Datos.Mensaje!=null){<div class="alert" role="status">@Model.Datos.Mensaje</div>}
+<section class="panel"><div class="panel-head"><h2>Contexto académico</h2><p>Selecciona la gestión, el curso y el paralelo que deseas configurar.</p></div><partial name="/Pages/MallaCurricular/_FiltrosMalla.cshtml" model="Model.Datos"/></section>
+@if(Model.Datos.PuedeEditar){
+<form asp-page="/MallaCurricular/Asignar" asp-page-handler="ConfirmarAsignacion" method="post" id="guardar" class="panel assignment">
+<input type="hidden" name="IdGestion" value="@Model.Datos.IdGestion" id="guardarGestion"/><input type="hidden" name="IdCurso" value="@Model.Datos.IdCurso" id="guardarCurso"/><input type="hidden" name="IdParalelo" value="@Model.Datos.IdParalelo" id="guardarParalelo"/><input type="hidden" name="ListaConfirmada" value="true"/><div id="materiasIds"></div>
+<div class="panel-head"><h2>Seleccionar materias</h2><p>Traslada las materias entre las listas. Los cambios se guardan al confirmar.</p></div>
+<div class="dual"><div class="list-panel"><div class="list-head"><h3>Materias disponibles</h3><span class="count" id="countDisponibles">@Model.Datos.Disponibles.Count</span></div><div class="options" id="disponibles">@foreach(var m in Model.Datos.Disponibles){<label class="option" data-id="@m.IdMateria" data-active="true"><input type="checkbox"/><span><strong>@m.Nombre</strong><small>@m.Descripcion</small></span></label>}</div><p class="empty-list" id="emptyDisponibles" hidden>Sin materias disponibles.</p></div>
+<div class="transfer"><button type="button" class="button primary" id="asignar">Asignar →</button><button type="button" class="button secondary" id="quitar">← Quitar</button></div>
+<div class="list-panel"><div class="list-head"><h3>Materias asignadas</h3><span class="count" id="countAsignadas">@Model.Datos.Asignadas.Count</span></div><div class="options" id="asignadas">@foreach(var a in Model.Datos.Asignadas){<label class="option" data-id="@a.IdMateria" data-active="@(a.Materia.Estado.ToString().ToLowerInvariant())"><input type="checkbox"/><span><strong>@a.Materia.Nombre</strong><small>@a.Materia.Descripcion @(!a.Materia.Estado ? "(inactiva)" : "")</small></span></label>}</div><p class="empty-list" id="emptyAsignadas" hidden>Sin materias asignadas.</p></div></div>
+<div class="panel-foot"><span id="estadoCambios" role="status" class="muted">No hay cambios pendientes.</span><div class="actions"><a class="button secondary" asp-page="/MallaCurricular/Asignar" asp-route-idGestion="@Model.Datos.IdGestion" asp-route-idCurso="@Model.Datos.IdCurso" asp-route-idParalelo="@Model.Datos.IdParalelo">Cancelar cambios</a><button type="submit" class="button primary" id="confirmar" disabled>Confirmar asignación</button></div></div><noscript><p class="alert">Activa JavaScript para utilizar las listas de asignación.</p></noscript></form>
+} else {<section class="panel empty-state"><div class="empty-icon">▦</div><h2>@(Model.Datos.FiltrosValidos ? "Edición no disponible" : "Selecciona el contexto académico")</h2><p>@(Model.Datos.FiltrosValidos ? "Consulta la malla desde el módulo de consulta." : "Carga una gestión, curso y paralelo para ver sus materias.")</p></section>}
+@section Scripts { <script src="~/js/malla/asignacion.js" asp-append-version="true"></script> }

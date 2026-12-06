@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-namespace PanitasMalla.Models;
+namespace SistemaDeGestionEscolar.Modulos.Malla.Models;
 public class Materia
 {
     [Key] public int IdMateria { get; set; }

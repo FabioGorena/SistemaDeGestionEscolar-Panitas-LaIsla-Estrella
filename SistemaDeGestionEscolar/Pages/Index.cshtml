@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model IndexModel
 @{
     ViewData["Title"] = "Home page";
@@ -8,3 +8,9 @@
     <h1 class="display-4">Welcome</h1>
     <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
 </div>
+
+<section class="mt-4">
+    <h2 class="h4">Malla curricular - Panitas</h2>
+    <a class="btn btn-primary me-2" asp-page="/MallaCurricular/Asignar">Asignar materias</a>
+    <a class="btn btn-outline-primary" asp-page="/MallaCurricular/Consultar">Consultar malla</a>
+</section>

@@ -1,5 +1,5 @@
-using PanitasMalla.Models;
-namespace PanitasMalla.ViewModels;
+using SistemaDeGestionEscolar.Modulos.Malla.Models;
+namespace SistemaDeGestionEscolar.Modulos.Malla.ViewModels;
 public class FiltrosMalla
 {
     public int IdGestion { get; set; }
