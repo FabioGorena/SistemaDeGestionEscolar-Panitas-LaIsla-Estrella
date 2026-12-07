@@ -1,19 +1,17 @@
 @page
 @model SistemaDeGestionEscolar.Pages.Asistencia.JustificarModel
 @{
-    ViewData["Title"] = "Justificar inasistencia";
+    ViewData["Title"] = "Justificar inasistencia o atraso";
     var iso = (DateOnly f) => Formato.FechaIso(f);
 }
-
-<h1 class="h3 mb-3">Justificar inasistencia o atraso</h1>
 
 <partial name="_Mensajes" model="Model" />
 
 @if (Model.Historial is null)
 {
-    <form method="get" class="card card-body mb-3">
-        <div class="row g-2">
-            <div class="col-12 col-md-4">
+    <form method="get" class="academico-panel mb-4">
+        <div class="filtros-grid" style="grid-template-columns: minmax(12rem, 1fr) minmax(12rem, 1.2fr) auto">
+            <div>
                 <label class="form-label" for="IdParalelo">Curso</label>
                 <select class="form-select" id="IdParalelo" name="IdParalelo">
                     <option value="">Todos mis cursos</option>
@@ -23,13 +21,11 @@
                     }
                 </select>
             </div>
-            <div class="col-12 col-md-5">
+            <div>
                 <label class="form-label" for="Texto">Nombre o apellido</label>
                 <input class="form-control" id="Texto" name="Texto" value="@Model.Texto" />
             </div>
-            <div class="col-12 col-md-3 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary w-100">Buscar</button>
-            </div>
+            <button type="submit" class="btn btn-primary">Buscar</button>
         </div>
     </form>
 
@@ -37,20 +33,24 @@
     {
         @if (lista.Count == 0)
         {
-            <div class="alert alert-info">No se encontraron estudiantes con ese criterio.</div>
+            <div class="alert alert-info">No se encontraron estudiantes con ese criterio. Revise el nombre o elija otro curso.</div>
         }
         else
         {
             <div class="list-group">
                 @foreach (var e in lista)
                 {
-                    <a class="list-group-item list-group-item-action d-flex flex-wrap justify-content-between" asp-page="Justificar"
+                    <a class="list-group-item list-group-item-action d-flex flex-wrap justify-content-between gap-1 py-3" asp-page="Justificar"
                        asp-route-IdInscripcion="@e.IdInscripcion" asp-route-IdParalelo="@Model.IdParalelo" asp-route-Texto="@Model.Texto">
-                        <span>@e.Nombre</span><span class="text-muted">@e.Curso</span>
+                        <strong class="fw-semibold">@e.Nombre</strong><span class="text-muted">@e.Curso</span>
                     </a>
                 }
             </div>
         }
+    }
+    else
+    {
+        <p class="text-muted">Busque al estudiante por curso o por nombre para ver sus faltas y atrasos.</p>
     }
 }
 else
@@ -59,7 +59,7 @@ else
     var pendientes = h.Items.Where(i => i.PuedeJustificar).ToList();
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div>
-            <h2 class="h5 mb-0">@h.Estudiante</h2>
+            <h2 class="mb-1">@h.Estudiante</h2>
             <div class="text-muted">@h.Curso - Plazo de justificación: @h.PlazoDias días hábiles</div>
         </div>
         <a class="btn btn-outline-secondary btn-sm" asp-page="Justificar" asp-route-IdParalelo="@Model.IdParalelo" asp-route-Texto="@Model.Texto">Buscar otro estudiante</a>
@@ -76,41 +76,43 @@ else
             <input type="hidden" name="IdParalelo" value="@Model.IdParalelo" />
             <input type="hidden" name="Texto" value="@Model.Texto" />
 
-            <div class="list-group mb-3">
+            <div class="card mb-4">
+                <div class="list-group list-group-flush">
                 @foreach (var i in h.Items)
                 {
-                    <div class="list-group-item">
-                        <div class="d-flex gap-2">
-                            @if (i.PuedeJustificar)
-                            {
-                                <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" name="Entrada.IdsAsistencia" value="@i.IdAsistencia" id="a@(i.IdAsistencia)"
-                                       checked="@Model.Entrada.IdsAsistencia.Contains(i.IdAsistencia)" />
-                            }
-                            else
-                            {
-                                <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" disabled />
-                            }
-                            <label class="flex-grow-1" for="a@(i.IdAsistencia)">
-                                <div class="d-flex flex-wrap justify-content-between gap-1">
-                                    <span><strong>@Formato.Fecha(i.Fecha)</strong> - @i.Materia</span>
-                                    <span>
-                                        <span class="badge @(i.Tipo == "Falta" ? "text-bg-danger" : "text-bg-warning")">@i.Tipo@(i.HoraLlegada is { } hl ? " " + Formato.Hora(hl) : "")</span>
-                                        @if (i.Justificado) { <span class="badge text-bg-success">Justificado</span> }
-                                        else if (i.EstadoJustificacion == "Pendiente") { <span class="badge text-bg-info">Justificación pendiente del Director</span> }
-                                        else if (i.EstadoJustificacion == "Rechazada") { <span class="badge text-bg-secondary">Justificación rechazada</span> }
-                                        else { <span class="badge text-bg-light border text-dark">No justificado</span> }
-                                    </span>
-                                </div>
-                                <div class="small text-muted">
-                                    Registró: @i.RegistradoPor
-                                    @if (i.PuedeJustificar && !i.DentroDePlazo) { <span class="text-danger"> - fuera de plazo (@i.DiasHabiles días hábiles): requiere autorización del Director</span> }
-                                    @if (i.MotivoJustificacion is not null) { <span> - Motivo: @i.MotivoJustificacion</span> }
-                                    @if (i.IdArchivo is not null) { <span> - <a asp-page="Justificar" asp-page-handler="Respaldo" asp-route-id="@i.IdArchivo">Respaldo</a></span> }
-                                </div>
-                            </label>
-                        </div>
+                    <div class="item-falta">
+                        @if (i.PuedeJustificar)
+                        {
+                            <input class="form-check-input" type="checkbox" name="Entrada.IdsAsistencia" value="@i.IdAsistencia" id="a@(i.IdAsistencia)"
+                                   checked="@Model.Entrada.IdsAsistencia.Contains(i.IdAsistencia)" />
+                        }
+                        else
+                        {
+                            <span aria-hidden="true"></span>
+                        }
+                        <label for="@(i.PuedeJustificar ? "a" + i.IdAsistencia : null)" class="m-0">
+                            <span class="item-falta-cabeza">
+                                <span><strong>@Formato.Fecha(i.Fecha)</strong> - @i.Materia</span>
+                                <span class="item-falta-chips">
+                                    <span class="academico-estado" data-estado="@i.Tipo">@i.Tipo@(i.HoraLlegada is { } hl ? " " + Formato.Hora(hl) : "")</span>
+                                    @if (i.Justificado) { <span class="academico-estado" data-estado="Justificada">Justificada</span> }
+                                    else if (i.EstadoJustificacion == "Pendiente") { <span class="academico-estado" data-estado="En trámite">En trámite</span> }
+                                    else if (i.EstadoJustificacion == "Rechazada") { <span class="academico-estado" data-estado="Rechazada">Rechazada</span> }
+                                    else { <span class="academico-estado" data-estado="Neutro">No justificada</span> }
+                                </span>
+                            </span>
+                            <span class="item-falta-detalle d-block">
+                                Registró: @i.RegistradoPor
+                                @if (!i.Justificado && i.EstadoJustificacion == "Pendiente") { <span> - Justificación pendiente del Director</span> }
+                                @if (!i.Justificado && i.EstadoJustificacion == "Rechazada") { <span> - Justificación rechazada</span> }
+                                @if (i.PuedeJustificar && !i.DentroDePlazo) { <span class="alerta"> - fuera de plazo (@i.DiasHabiles días hábiles): requiere autorización del Director</span> }
+                                @if (i.MotivoJustificacion is not null) { <span> - Motivo: @i.MotivoJustificacion</span> }
+                                @if (i.IdArchivo is not null) { <span> - <a asp-page="Justificar" asp-page-handler="Respaldo" asp-route-id="@i.IdArchivo">Respaldo</a></span> }
+                            </span>
+                        </label>
                     </div>
                 }
+                </div>
             </div>
 
             @if (pendientes.Count == 0)
@@ -119,33 +121,32 @@ else
             }
             else
             {
-                <div class="card card-body mb-3">
-                    <h3 class="h6">Datos de la justificación</h3>
-                    <div class="mb-3">
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="Entrada.UsarRango" id="modoSel" value="false" checked="@(!Model.Entrada.UsarRango)" />
-                            <label class="form-check-label" for="modoSel">Las inasistencias marcadas</label>
+                <section class="academico-panel formulario">
+                    <h3 class="mb-3">Datos de la justificación</h3>
+                    <fieldset class="mb-4">
+                        <legend class="form-label">Qué se justifica</legend>
+                        <div class="modo-justificacion">
+                            <label class="modo-opcion"><input type="radio" name="Entrada.UsarRango" id="modoSel" value="false" checked="@(!Model.Entrada.UsarRango)" />
+                                <span>Las inasistencias marcadas<small>Las que marcó en la lista de arriba.</small></span></label>
+                            <label class="modo-opcion"><input type="radio" name="Entrada.UsarRango" id="modoRango" value="true" checked="@Model.Entrada.UsarRango" />
+                                <span>Un rango de fechas<small>Licencia de varios días.</small></span></label>
                         </div>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="Entrada.UsarRango" id="modoRango" value="true" checked="@Model.Entrada.UsarRango" />
-                            <label class="form-check-label" for="modoRango">Un rango de fechas (licencia de varios días)</label>
-                        </div>
-                    </div>
-                    <div class="row g-2 mb-3">
-                        <div class="col-6 col-md-3">
+                    </fieldset>
+                    <div class="datos-justificacion">
+                        <div data-rango>
                             <label class="form-label" for="desde">Desde</label>
                             <input type="date" class="form-control" id="desde" name="Entrada.Desde" value="@(Model.Entrada.Desde is { } d1 ? iso(d1) : "")" />
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div data-rango>
                             <label class="form-label" for="hasta">Hasta</label>
                             <input type="date" class="form-control" id="hasta" name="Entrada.Hasta" value="@(Model.Entrada.Hasta is { } d2 ? iso(d2) : "")" />
                         </div>
-                        <div class="col-12 col-md-3">
+                        <div>
                             <label class="form-label" for="presentacion">Fecha de presentación</label>
                             <input type="date" class="form-control" id="presentacion" name="Entrada.FechaPresentacion"
                                    value="@iso(Model.Entrada.FechaPresentacion ?? h.Hoy)" max="@iso(h.Hoy)" />
                         </div>
-                        <div class="col-12 col-md-3">
+                        <div>
                             <label class="form-label" for="tutor">Tutor que presenta (opcional)</label>
                             <select class="form-select" id="tutor" name="Entrada.IdTutorPresenta">
                                 <option value="">Sin indicar</option>
@@ -155,19 +156,33 @@ else
                                 }
                             </select>
                         </div>
+                        <div class="ancho">
+                            <label class="form-label" for="motivo">Motivo<span class="req">obligatorio</span></label>
+                            <input class="form-control" id="motivo" name="Entrada.Motivo" maxlength="300" value="@Model.Entrada.Motivo" required />
+                        </div>
+                        <div class="ancho">
+                            <label class="form-label" for="respaldo">Respaldo (opcional)</label>
+                            <input type="file" class="form-control" id="respaldo" name="Respaldo" accept=".pdf,.jpg,.jpeg,.png" />
+                            <div class="form-text">Formatos: PDF, JPG, JPEG o PNG. Tamaño máximo: 10 MB.</div>
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="motivo">Motivo</label>
-                        <input class="form-control" id="motivo" name="Entrada.Motivo" maxlength="300" value="@Model.Entrada.Motivo" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="respaldo">Respaldo (opcional)</label>
-                        <input type="file" class="form-control" id="respaldo" name="Respaldo" accept=".pdf,.jpg,.jpeg,.png" />
-                        <div class="form-text">Formatos: PDF, JPG, JPEG o PNG. Tamaño máximo: 10 MB.</div>
-                    </div>
-                    <div><button type="submit" class="btn btn-primary">Registrar justificación</button></div>
-                </div>
+                    <div class="formulario-pie"><button type="submit" class="btn btn-primary">Registrar justificación</button></div>
+                </section>
             }
         </form>
     }
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const modo = document.getElementById('modoRango');
+            if (!modo) return;
+            function aplicar() {
+                document.querySelectorAll('[data-rango]').forEach(function (campo) { campo.hidden = !modo.checked; });
+            }
+            document.querySelectorAll('input[name="Entrada.UsarRango"]').forEach(function (r) { r.addEventListener('change', aplicar); });
+            aplicar();
+        })();
+    </script>
 }
