@@ -1,3 +1,5 @@
-﻿@{
-    Layout = "_Layout";
+@inject UsuarioActual Usuario
+@{
+    // Con sesión, todas las páginas usan la barra lateral; sin sesión (Acceso, errores) un marco sin menú.
+    Layout = Usuario.EstaAutenticado ? "_LayoutAcademico" : "_Layout";
 }

@@ -1,82 +1,23 @@
-@inject UsuarioActual Usuario
-@inject IReloj Reloj
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Sistema de Gestión Escolar</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] · Sistema de Gestión Escolar</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/SistemaDeGestionEscolar.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-md navbar-light bg-white border-bottom mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">Sistema de Gestión Escolar</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal"
-                        aria-expanded="false" aria-label="Mostrar menú">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="menuPrincipal">
-                    <ul class="navbar-nav me-auto">
-                        @if (Usuario.EstaAutenticado && Usuario.EsProfesor)
-                        {
-                            <li class="nav-item dropdown">
-                                <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Calificaciones</button>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-page="/Calificaciones/Registrar">Registrar</a></li>
-                                    <li><a class="dropdown-item" asp-page="/Calificaciones/Modificar">Modificar</a></li>
-                                    <li><a class="dropdown-item" asp-page="/Reportes/Rendimiento">Reporte de rendimiento</a></li>
-                                </ul>
-                            </li>
-                            <li class="nav-item"><a class="nav-link" asp-page="/Tareas/Index">Tareas</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-page="/Asistencia/Registrar">Asistencia</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-page="/Asistencia/Justificar">Justificar</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-page="/Profesor/MisSolicitudes">Mis solicitudes</a></li>
-                        }
-                        @if (Usuario.EstaAutenticado && Usuario.EsDirector)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-page="/Reportes/Rendimiento">Rendimiento</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-page="/Director/Solicitudes">Solicitudes</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-page="/Asistencia/Justificar">Historial de asistencia</a></li>
-                        }
-                        @if (Usuario.EstaAutenticado && Usuario.EsSecretaria)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-page="/Secretaria/Boleta">Boletas</a></li>
-                        }
-                    </ul>
-                    @if (Usuario.EstaAutenticado)
-                    {
-                        <form method="post" asp-page="/Acceso/Index" asp-page-handler="Salir" class="d-flex align-items-center gap-2">
-                            <span class="small text-muted">@Usuario.Nombre (@Usuario.Rol)</span>
-                            <button type="submit" class="btn btn-outline-secondary btn-sm">Cambiar usuario</button>
-                        </form>
-                    }
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        @if (Reloj.EsSimulado)
-        {
-            <div class="alert alert-warning py-1 small" role="note">Reloj simulado: @Formato.FechaHora(Reloj.Ahora)</div>
-        }
-        <main role="main" class="pb-4">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted small">
-        <div class="container">Sistema para Unidad Educativa · <a asp-page="/Privacy">Privacidad</a></div>
-    </footer>
-
+<body class="plano">
+    @if (ViewData["SinCabecera"] is not true)
+    {
+        <header class="plano-cabecera"><a asp-page="/Index">Sistema de Gestión Escolar</a></header>
+    }
+    <main class="@(ViewData["SinCabecera"] is true ? null : "plano-contenido")">
+        @RenderBody()
+    </main>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
