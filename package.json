@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "prebuild:css": "node scripts/copiar-fuentes.cjs",
-    "build:css": "tailwindcss -c tailwind.config.cjs -i Styles/catalogo.css -o src/EscuelaPanitas.Web/wwwroot/css/catalogo.css --minify"
+    "build:css": "tailwindcss -c tailwind.config.cjs -i Styles/catalogo.css -o SistemaDeGestionEscolar/wwwroot/catalogo/css/catalogo.css --minify"
   },
   "devDependencies": {
     "@fontsource/inter": "5.3.0",

@@ -1,0 +1,28 @@
+@page "{id:int?}"
+@model SistemaDeGestionEscolar.Pages.Academico.Materias.GuardarModel
+@{ ViewData["Title"] = Model.Detalle ? "Detalle de materia" : Model.Id.HasValue ? "Modificar materia" : "Registrar materia"; ViewData["Seccion"] = "Materias"; }
+<div class="flex items-center justify-between gap-4"><p class="text-body-md text-on-surface-variant">@ViewData["Title"] en el catálogo institucional</p><a asp-page="Index" class="text-link">Volver a materias</a></div>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" class="panel">
+    <fieldset disabled="@Model.Detalle">
+    <section class="section border-b border-outline-variant">
+        <header><h2 class="text-title-md text-primary">1. Datos generales</h2><p class="text-body-sm text-on-surface-variant">Identificación de la materia en el catálogo compartido</p></header>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div><label asp-for="Datos.Codigo" class="field-label">Código institucional *</label><input asp-for="Datos.Codigo" class="field font-mono" maxlength="15" required /><span asp-validation-for="Datos.Codigo"></span><p class="text-body-sm text-on-surface-variant mt-1">Código único de hasta 15 caracteres (ej. MAT-001).</p></div>
+            <div><label asp-for="Datos.Nombre" class="field-label">Nombre de la materia *</label><input asp-for="Datos.Nombre" class="field" maxlength="80" required /><span asp-validation-for="Datos.Nombre"></span></div>
+        </div>
+        <div><label asp-for="Datos.IdAreaAcademica" class="field-label">Área académica</label><select asp-for="Datos.IdAreaAcademica" class="field"><option value="">Sin área</option>@foreach(var a in Model.Areas) { <option value="@a.IdAreaAcademica">@a.Nombre</option> }</select><span asp-validation-for="Datos.IdAreaAcademica"></span></div>
+        <div><label asp-for="Datos.Descripcion" class="field-label">Descripción</label><textarea asp-for="Datos.Descripcion" rows="3" maxlength="250" class="field"></textarea><span asp-validation-for="Datos.Descripcion"></span></div>
+    </section>
+    <section class="section"><header><h2 class="text-title-md text-primary">2. Información académica</h2><p class="text-body-sm text-on-surface-variant">Carga horaria referencial y disponibilidad para mallas curriculares</p></header><div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div><label asp-for="Datos.CargaHorariaSemanal" class="field-label">Carga horaria semanal (horas) *</label><input asp-for="Datos.CargaHorariaSemanal" type="number" min="1" max="2147483647" required class="field font-mono" /><span asp-validation-for="Datos.CargaHorariaSemanal"></span></div>
+        <div><p class="field-label">Estado de la materia</p><span class="badge @(Model.Activo ? "badge-success" : "")">@(Model.Activo ? "Activa" : "Inactiva")</span><p class="text-body-sm text-on-surface-variant mt-1">La desactivación se realiza desde el catálogo y conserva el historial.</p></div>
+    </div></section>
+    </fieldset>
+    <footer class="actions">
+        @if (!Model.Detalle) { <button type="reset" class="btn mr-auto">Restablecer campos</button> }
+        <a asp-page="Index" class="btn">@(Model.Detalle ? "Volver" : "Cancelar")</a>
+        @if (!Model.Detalle) { <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">save</span>@(Model.Id.HasValue ? "Guardar cambios" : "Guardar materia")</button> }
+        else { <a asp-page="Guardar" asp-route-id="@Model.Id" class="btn btn-primary">Modificar materia</a> }
+    </footer>
+</form>

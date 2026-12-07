@@ -1,0 +1,45 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Academico.Cursos.IndexModel
+@{ ViewData["Title"] = "Gestión de cursos y paralelos"; ViewData["Seccion"] = "Cursos y paralelos"; }
+<div asp-validation-summary="All" role="alert"></div>
+<section class="panel p-gutter-md flex flex-col gap-gutter-md">
+    <div class="flex flex-wrap justify-between items-center gap-3"><p class="text-body-md text-on-surface-variant">Organización de cursos, turnos y capacidad de inscripción</p><div class="flex flex-wrap gap-2"><a asp-page="Guardar" asp-route-tipo="curso" class="btn">Registrar curso</a><a asp-page="Guardar" asp-route-tipo="paralelo" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nuevo paralelo</a></div></div>
+    <form method="get" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-gutter-sm">
+        <div><label asp-for="Buscar" class="field-label">Buscar curso</label><input asp-for="Buscar" type="search" placeholder="Nombre del curso" class="field" /></div>
+        <div><label asp-for="Gestion" class="field-label">Gestión académica</label><select asp-for="Gestion" class="field">@foreach(var g in Model.Gestiones) { <option value="@g.IdGestion">@g.Anio · @g.Estado</option> }</select></div>
+        <div><label asp-for="Nivel" class="field-label">Nivel</label><select asp-for="Nivel" class="field"><option value="">Todos los niveles</option><option>Inicial</option><option>Primaria</option><option>Secundaria</option></select></div>
+        <div><label asp-for="Turno" class="field-label">Turno</label><select asp-for="Turno" class="field"><option value="">Todos los turnos</option>@foreach(var t in Model.Turnos) { <option value="@t.IdTurno">@(t.Nombre == "Manana" ? "Mañana" : t.Nombre)</option> }</select></div>
+        <div><label asp-for="Estado" class="field-label">Estado / disponibilidad</label><select asp-for="Estado" class="field"><option value="">Todos los estados</option><option value="Disponible">Con disponibilidad</option><option value="Proximo">Próximo a completar (≥ 80 %)</option><option value="Completo">Completo</option><option value="Inactivo">Inactivo</option></select></div>
+        <div class="sm:col-span-2 xl:col-span-5 flex gap-2"><button type="submit" class="btn">Filtrar</button><a asp-page="Index" class="btn">Limpiar filtros</a></div>
+    </form>
+</section>
+@if (!Model.Gestion.HasValue) { <p role="status" class="panel p-4 text-body-md">No hay gestiones académicas registradas. Los cupos se muestran sin inscripciones asociadas.</p> }
+@foreach(var grupo in Model.Cursos.GroupBy(c => c.Nivel).OrderBy(g => g.Key == "Inicial" ? 0 : g.Key == "Primaria" ? 1 : 2))
+{
+    <section class="flex flex-col gap-gutter-md" aria-label="Nivel @grupo.Key">
+    <h2 class="text-title-md text-primary">Nivel @grupo.Key</h2>
+    @foreach(var c in grupo.OrderBy(c => c.Grado))
+    {
+        var paralelos = Model.Paralelos.Where(p => p.IdCurso == c.IdCurso && Model.Coincide(p)).ToArray();
+        <article class="panel">
+            <header class="panel-header flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-title-md text-primary">@c.Nombre</h3><p class="text-body-sm text-on-surface-variant">Grado @c.Grado · @paralelos.Length paralelos <span class="badge @(c.Activo ? "badge-success" : "")">@(c.Activo ? "Activo" : "Inactivo")</span></p></div>@if (c.Activo) { <a asp-page="Guardar" asp-route-idCurso="@c.IdCurso" class="text-link">Agregar paralelo</a> }</header>
+            <div class="overflow-x-auto"><table class="catalog-table"><caption class="sr-only">Paralelos de @c.Nombre</caption><thead><tr><th scope="col">Paralelo</th><th scope="col">Turno</th><th scope="col">Capacidad</th><th scope="col">Inscritos</th><th scope="col">Cupos disp.</th><th scope="col">Ocupación</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead><tbody>
+            @foreach(var p in paralelos)
+            {
+                var inscritos = Model.Inscritos(p.IdParalelo);
+                var porcentaje = Math.Min(100, (int)((long)inscritos * 100 / p.CupoMaximo));
+                var estado = !p.Activo ? "Inactivo" : inscritos >= p.CupoMaximo ? "Completo" : porcentaje >= 80 ? "Próximo a completar" : "Disponible";
+                <tr><td class="font-medium">@p.Letra</td><td class="whitespace-nowrap">@(p.Turno == "Manana" ? "Mañana" : p.Turno)</td><td class="font-mono">@p.CupoMaximo</td><td class="font-mono">@inscritos</td><td class="font-mono">@(p.CupoMaximo - inscritos)</td><td class="min-w-[120px]"><div class="h-1.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full bg-secondary" style="width: @(porcentaje)%"></div></div><span class="text-label-sm">@porcentaje %</span></td><td><span class="badge @(!p.Activo ? "" : porcentaje == 100 ? "badge-error" : porcentaje >= 80 ? "badge-warning" : "badge-success")">@estado</span></td><td>
+                    @if (p.Activo) { <form method="post" asp-page-handler="Baja" asp-route-Gestion="@Model.Gestion" asp-route-Buscar="@Model.Buscar" asp-route-Nivel="@Model.Nivel" asp-route-Turno="@Model.Turno" asp-route-Estado="@Model.Estado" data-confirm="¿Dar de baja el paralelo @p.Letra de @c.Nombre, turno @(p.Turno == "Manana" ? "Mañana" : p.Turno)?"><input type="hidden" name="id" value="@p.IdParalelo" /><button type="submit" class="text-link text-error whitespace-nowrap">Dar de baja</button></form> }
+                    else { <span class="text-body-sm text-on-surface-variant">Baja registrada</span> }
+                </td></tr>
+            }
+            @if (paralelos.Length == 0) { <tr><td colspan="8" class="text-center text-on-surface-variant">Este curso todavía no tiene paralelos.</td></tr> }
+            </tbody></table></div>
+        </article>
+    }
+    </section>
+}
+@if (Model.Cursos.Count == 0) { <div class="panel p-gutter-lg text-body-md text-on-surface-variant">No se encontraron cursos con estos filtros.</div> }
+<aside class="rounded-md bg-warning-container text-on-warning-container border border-outline-variant p-4 text-body-sm">Los cupos corresponden a la gestión seleccionada. Para dar de baja un paralelo, no debe tener inscripciones pendientes o activas en ninguna gestión. La baja conserva los registros históricos.</aside>
+<partial name="/Pages/Academico/Shared/_Confirmacion.cshtml" />

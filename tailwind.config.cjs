@@ -96,5 +96,5 @@ globalThis.tailwind.config = {
 };
 if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
-module.exports.content = ['./src/EscuelaPanitas.Web/Pages/**/*.cshtml', './src/EscuelaPanitas.Web/wwwroot/js/catalogo.js'];
+module.exports.content = ['./SistemaDeGestionEscolar/Pages/Academico/**/*.cshtml', './SistemaDeGestionEscolar/wwwroot/catalogo/js/catalogo.js'];
 module.exports.plugins = [require('@tailwindcss/forms')];

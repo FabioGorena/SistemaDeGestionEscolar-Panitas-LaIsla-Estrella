@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const target = path.join(__dirname, "../src/EscuelaPanitas.Web/wwwroot/fonts");
+const target = path.join(__dirname, "../SistemaDeGestionEscolar/wwwroot/catalogo/fonts");
 fs.mkdirSync(target, { recursive: true });
 for (const [family, weights] of [["inter", [400, 500, 600, 700]], ["jetbrains-mono", [400, 500]]]) {
     const source = path.join(__dirname, "../node_modules/@fontsource", family);

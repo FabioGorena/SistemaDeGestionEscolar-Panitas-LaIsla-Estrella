@@ -1,0 +1,47 @@
+@{
+    var seccion = ViewData["Seccion"] as string ?? "Materias";
+    var titulo = ViewData["Title"] as string ?? "Catálogo académico";
+    var nombre = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "Director" : User.Identity.Name;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@titulo — SGE</title>
+    <link rel="stylesheet" href="~/catalogo/css/catalogo.css" asp-append-version="true" />
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+<a class="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-50 btn" href="#contenido">Saltar al contenido</a>
+<div class="min-h-screen flex bg-background">
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-primary/40 z-30 lg:hidden"></div>
+    <aside id="app-sidebar" aria-label="Navegación" class="fixed inset-y-0 left-0 z-40 w-64 bg-primary text-on-primary flex flex-col transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen shrink-0 transition-transform">
+        <div class="h-16 px-gutter-md flex items-center justify-between border-b border-on-primary/15 shrink-0">
+            <div class="flex items-center gap-gutter-sm"><div class="w-9 h-9 rounded-sm bg-on-primary/15 flex items-center justify-center"><svg class="w-5 h-5" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3L5 7.5V15.5C5 22.3 9.7 28.4 16 30C22.3 28.4 27 22.3 27 15.5V7.5L16 3Z" stroke="currentColor" stroke-width="2"/><path d="M11 14H21M16 10V22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><div><p class="text-title-md">SGE</p><p class="text-label-sm text-on-primary/75">U.E. Simón Bolívar</p></div></div>
+            <button id="close-sidebar" class="lg:hidden" type="button" aria-label="Cerrar menú"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        </div>
+        <nav class="px-3 py-gutter-md" aria-label="Menú principal">
+            <a asp-page="/Index" class="nav-link mb-4"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>Inicio</a>
+            <p class="px-3 mb-1.5 text-label-sm uppercase tracking-wider text-on-primary/60">Cursos y materias</p>
+            <a asp-page="/Academico/Materias/Index" class="nav-link" aria-current="@(seccion == "Materias" ? "page" : null)"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">book_2</span>Materias</a>
+            <a asp-page="/Academico/Cursos/Index" class="nav-link" aria-current="@(seccion == "Cursos y paralelos" ? "page" : null)"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">meeting_room</span>Cursos y paralelos</a>
+        </nav>
+    </aside>
+    <div class="flex-1 flex flex-col min-w-0">
+        <header class="h-16 bg-surface border-b border-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+                <button id="open-sidebar" class="lg:hidden p-2" type="button" aria-label="Abrir menú" aria-controls="app-sidebar" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>
+                <div class="min-w-0"><nav aria-label="Ruta de navegación" class="text-label-sm text-on-surface-variant">Cursos y materias / @seccion</nav><h1 class="text-title-lg text-primary truncate">@titulo</h1></div>
+            </div>
+            <div class="flex items-center gap-gutter-sm pl-gutter-sm border-l border-outline-variant shrink-0"><div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center text-label-md" aria-hidden="true">@nombre[..1].ToUpperInvariant()</div><div class="hidden md:block"><p class="text-label-md">@nombre</p><p class="text-body-sm text-on-surface-variant">Director</p></div></div>
+        </header>
+        <main id="contenido" class="flex-1 p-gutter-md lg:p-page-margin flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+            @if (TempData["Mensaje"] is string mensaje) { <div role="status" class="rounded-md border border-success bg-success-container text-on-success-container p-4 text-body-md">@mensaje</div> }
+            @RenderBody()
+        </main>
+    </div>
+</div>
+<script src="~/catalogo/js/catalogo.js" asp-append-version="true" defer></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

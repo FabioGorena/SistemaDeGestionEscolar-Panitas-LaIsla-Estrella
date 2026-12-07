@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SistemaDeGestionEscolar/SistemaDeGestionEscolar.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/SistemaDeGestionEscolar.CatalogoAcademico.Tests/SistemaDeGestionEscolar.CatalogoAcademico.Tests.csproj" />
+  </Folder>
+</Solution>

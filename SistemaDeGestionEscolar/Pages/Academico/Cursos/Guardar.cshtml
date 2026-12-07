@@ -1,0 +1,47 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Academico.Cursos.GuardarModel
+@{ ViewData["Title"] = "Registrar curso y configurar paralelo"; ViewData["Seccion"] = "Cursos y paralelos"; }
+<nav class="flex flex-wrap gap-gutter-sm" aria-label="Tipo de registro"><a asp-page="Guardar" asp-route-tipo="curso" aria-current="@(Model.Tipo == "curso" ? "page" : null)" class="btn @(Model.Tipo == "curso" ? "btn-primary" : "")">Registrar curso</a><a asp-page="Guardar" asp-route-tipo="paralelo" aria-current="@(Model.Tipo == "paralelo" ? "page" : null)" class="btn @(Model.Tipo == "paralelo" ? "btn-primary" : "")">Configurar paralelo</a></nav>
+<div asp-validation-summary="All" role="alert"></div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+<form method="post" class="panel lg:col-span-7">
+    <input type="hidden" asp-for="Tipo" />
+    <header class="panel-header"><h2 class="text-title-md text-primary">@(Model.Tipo == "curso" ? "Registrar curso" : "Configurar paralelo")</h2><p class="text-body-sm text-on-surface-variant">@(Model.Tipo == "curso" ? "Nivel, grado y nombre institucional del curso" : "Curso, turno y capacidad máxima para inscripciones")</p></header>
+    <div class="section">
+    @if (Model.Tipo == "curso")
+    {
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div><label asp-for="Curso.Nivel" class="field-label">Nivel *</label><select asp-for="Curso.Nivel" required class="field"><option value="">Seleccione un nivel</option><option>Inicial</option><option>Primaria</option><option>Secundaria</option></select><span asp-validation-for="Curso.Nivel"></span></div>
+            <div><label asp-for="Curso.Grado" class="field-label">Grado *</label><input asp-for="Curso.Grado" type="number" min="1" max="6" required class="field" /><span asp-validation-for="Curso.Grado"></span></div>
+        </div>
+        <div><label asp-for="Curso.Nombre" class="field-label">Nombre del curso *</label><input asp-for="Curso.Nombre" maxlength="60" required placeholder="Ej. Primero de Secundaria" class="field" /><span asp-validation-for="Curso.Nombre"></span></div>
+        <div><p class="field-label">Estado inicial</p><span class="badge badge-success">Activo</span></div>
+        <p class="text-body-sm text-on-surface-variant">Cada combinación de nivel y grado identifica un único curso. Después de guardarlo podrá registrar sus paralelos.</p>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div><label asp-for="Paralelo.IdCurso" class="field-label">Curso correspondiente *</label><select asp-for="Paralelo.IdCurso" required class="field"><option value="">Seleccione un curso</option>@foreach(var c in Model.Cursos) { <option value="@c.IdCurso">@c.Nombre</option> }</select><span asp-validation-for="Paralelo.IdCurso"></span></div>
+            <div><label asp-for="Paralelo.Letra" class="field-label">Letra del paralelo *</label><input asp-for="Paralelo.Letra" maxlength="1" pattern="[A-Za-z]" required class="field font-mono uppercase" placeholder="A" /><span asp-validation-for="Paralelo.Letra"></span></div>
+            <div><label asp-for="Paralelo.IdTurno" class="field-label">Turno *</label><select asp-for="Paralelo.IdTurno" required class="field"><option value="">Seleccione un turno</option>@foreach(var t in Model.Turnos) { <option value="@t.IdTurno" data-horario="@t.HoraInicio.ToString("HH:mm") – @t.HoraFin.ToString("HH:mm")">@(t.Nombre == "Manana" ? "Mañana" : t.Nombre)</option> }</select><span asp-validation-for="Paralelo.IdTurno"></span></div>
+            <div><label asp-for="Paralelo.CupoMaximo" class="field-label">Capacidad máxima de estudiantes *</label><input asp-for="Paralelo.CupoMaximo" type="number" min="1" max="2147483647" required class="field font-mono" /><span asp-validation-for="Paralelo.CupoMaximo"></span><p class="text-body-sm text-on-surface-variant mt-1">Cupos disponibles = capacidad − inscritos.</p></div>
+        </div>
+        <div><p class="field-label">Estado inicial</p><span class="badge badge-success">Activo</span></div>
+        <div class="rounded-md bg-warning-container text-on-warning-container border border-outline-variant p-3 text-body-sm">La letra debe ser única dentro del mismo curso y turno. Los nuevos paralelos se registran sin inscripciones.</div>
+        @if (Model.Cursos.Count == 0) { <p class="text-body-md">Registre primero un curso activo para configurar un paralelo.</p> }
+    }
+    </div>
+    <footer class="actions"><a asp-page="Index" class="btn">Cancelar</a><button type="submit" class="btn btn-primary">@(Model.Tipo == "curso" ? "Guardar curso" : "Guardar paralelo")</button></footer>
+</form>
+<aside class="lg:col-span-5 flex flex-col gap-gutter-md">
+@if (Model.Tipo == "paralelo")
+{
+    <article class="panel section"><h2 class="text-title-md text-primary">Información del nuevo paralelo</h2><div class="grid grid-cols-3 gap-gutter-sm"><div class="p-2.5 rounded-sm bg-surface-container-low border border-outline-variant"><p class="text-label-sm text-on-surface-variant">Capacidad máx.</p><p id="vista-capacidad" class="text-headline-md text-primary">@Model.Paralelo.CupoMaximo</p></div><div class="p-2.5 rounded-sm bg-surface-container-low border border-outline-variant"><p class="text-label-sm text-on-surface-variant">Inscritos</p><p class="text-headline-md">0</p></div><div class="p-2.5 rounded-sm bg-success-container border border-outline-variant"><p class="text-label-sm text-on-success-container">Cupos disp.</p><p id="vista-cupos" class="text-headline-md text-on-success-container">@Model.Paralelo.CupoMaximo</p></div></div><div class="pt-2 border-t border-outline-variant"><p class="text-label-sm text-on-surface-variant">Horario general del turno seleccionado</p><p id="vista-horario" class="text-body-md mt-1">Seleccione un turno.</p></div></article>
+    <article class="panel section"><h2 class="text-title-md text-primary">Paralelos existentes del curso</h2><ul class="divide-y divide-outline-variant text-body-sm" id="paralelos-existentes">@foreach(var p in Model.Paralelos) { <li data-curso="@p.IdCurso" class="py-2 flex justify-between gap-2" hidden="@(p.IdCurso != Model.Paralelo.IdCurso)"><span>Paralelo @p.Letra · @(p.Turno == "Manana" ? "Mañana" : p.Turno)</span><span class="text-on-surface-variant">Cap. @p.CupoMaximo · @(p.Activo ? "Activo" : "Inactivo")</span></li> }</ul><p id="sin-paralelos" class="text-body-sm text-on-surface-variant" hidden="@Model.Paralelos.Any(p => p.IdCurso == Model.Paralelo.IdCurso)">No hay paralelos para el curso seleccionado.</p></article>
+}
+else
+{
+    <article class="panel section"><h2 class="text-title-md text-primary">Organización académica</h2><p class="text-body-md text-on-surface-variant">El curso reúne a los paralelos de un mismo nivel y grado. Cada paralelo tiene su propio turno y capacidad.</p><p class="text-body-sm text-on-surface-variant">Los cursos y paralelos forman parte del catálogo compartido con inscripciones y mallas curriculares.</p></article>
+}
+</aside>
+</div>

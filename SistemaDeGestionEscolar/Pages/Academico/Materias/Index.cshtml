@@ -1,0 +1,27 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Academico.Materias.IndexModel
+@{ ViewData["Title"] = "Gestión de materias"; ViewData["Seccion"] = "Materias"; }
+<div asp-validation-summary="All" role="alert"></div>
+<section class="panel p-gutter-md flex flex-col lg:flex-row lg:items-end gap-gutter-md">
+    <form method="get" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm flex-1">
+        <div><label asp-for="Buscar" class="field-label">Buscar por código o nombre</label><input asp-for="Buscar" type="search" placeholder="Ej. MAT-001 o Matemáticas" class="field" /></div>
+        <div><label asp-for="Area" class="field-label">Área académica</label><select asp-for="Area" class="field"><option value="">Todas las áreas</option>@foreach(var a in Model.Areas) { <option value="@a.IdAreaAcademica">@a.Nombre</option> }</select></div>
+        <div><label asp-for="Estado" class="field-label">Estado</label><select asp-for="Estado" class="field"><option value="">Todos los estados</option><option>Activa</option><option>Inactiva</option></select></div>
+        <div class="sm:col-span-3 flex gap-2"><button class="btn" type="submit">Filtrar</button><a asp-page="Index" class="btn">Limpiar filtros</a></div>
+    </form>
+    <a asp-page="Guardar" class="btn btn-primary shrink-0"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nueva materia</a>
+</section>
+<section class="panel">
+    <header class="panel-header flex justify-between gap-4"><div><h2 class="text-title-md text-primary">Catálogo institucional de materias</h2><p class="text-body-sm text-on-surface-variant">Catálogo único compartido con Mallas curriculares, Calificaciones y Biblioteca</p></div><span class="font-mono text-mono-sm shrink-0">@Model.Materias.Count materias</span></header>
+    <div class="overflow-x-auto"><table class="catalog-table"><caption class="sr-only">Materias que coinciden con los filtros</caption><thead><tr><th scope="col">Código</th><th scope="col">Nombre de la materia</th><th scope="col">Área académica</th><th scope="col">Carga horaria</th><th scope="col">Descripción</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead><tbody>
+    @foreach (var m in Model.Materias)
+    {
+        <tr><td class="font-mono text-mono-sm text-primary whitespace-nowrap">@m.Codigo</td><td class="font-medium">@m.Nombre</td><td>@(m.AreaAcademica ?? "Sin área")</td><td class="font-mono text-mono-sm whitespace-nowrap">@m.CargaHorariaSemanal hrs/sem</td><td class="text-body-sm text-on-surface-variant">@(m.Descripcion ?? "—")</td><td><span class="badge @(m.Activo ? "badge-success" : "")">@(m.Activo ? "Activa" : "Inactiva")</span></td><td>
+            <div class="flex items-center gap-3 whitespace-nowrap"><a asp-page="Guardar" asp-route-id="@m.IdMateria" asp-route-detalle="true" class="text-link" aria-label="Ver detalles de @m.Nombre">Ver detalles</a><a asp-page="Guardar" asp-route-id="@m.IdMateria" class="text-link" aria-label="Modificar @m.Nombre">Modificar</a>
+            @if (m.Activo) { <form method="post" asp-page-handler="Desactivar" asp-route-Buscar="@Model.Buscar" asp-route-Area="@Model.Area" asp-route-Estado="@Model.Estado" data-confirm="¿Desactivar la materia @m.Nombre (@m.Codigo)?"><input type="hidden" name="id" value="@m.IdMateria" /><button class="text-link text-error" type="submit">Desactivar</button></form> }
+            </div></td></tr>
+    }
+    @if (Model.Materias.Count == 0) { <tr><td colspan="7" class="text-center text-on-surface-variant">No se encontraron materias con estos filtros.</td></tr> }
+    </tbody></table></div>
+</section>
+<partial name="/Pages/Academico/Shared/_Confirmacion.cshtml" />
