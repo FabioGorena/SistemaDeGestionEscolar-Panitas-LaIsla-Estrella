@@ -50,7 +50,7 @@ public static class SgeUi
     public static EstadoVisual EstadoRecurso(string valor) => valor switch
     {
         "Disponible" => new("Disponible", "check_circle", "success"),
-        "Danado" or "Baja" => new(Etiqueta(valor), "block", "error"),
+        "Danado" or "Perdido" or "Baja" => new(Etiqueta(valor), "block", "error"),
         _ => new(Etiqueta(valor), "timelapse", "warning")
     };
 

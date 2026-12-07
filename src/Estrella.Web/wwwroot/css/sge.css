@@ -425,3 +425,8 @@ dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .field-note { font-weight: 400; color: var(--muted); }
 @media (max-width: 640px) { .historial-busqueda { grid-column: 1 / -1; } }
 @media (max-width: 440px) { .aviso > .tile-icon { display: none; } }
+/* CU01 · Gestionar recursos */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+[data-seccion-tipo][hidden] { display: none; }
+.ejemplar-form { flex-wrap: nowrap; }
+.ejemplar-form select { min-height: 32px; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0 8px; background: var(--surface, #fff); font: inherit; }

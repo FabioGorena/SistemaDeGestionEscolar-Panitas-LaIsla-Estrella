@@ -98,8 +98,8 @@ Para probar P01, abre una ventana privada por rol, inicia sesión, verifica el d
 | --- | --- | --- | --- |
 | P01 · Sistema de Gestión Escolar — SGE | Base común | `/Cuenta/IniciarSesion` | Pública · Login SQL |
 | P02 · Dashboard administrativo | Base común | `/` | D/B · Accesos de Estrella y gestión vigente. Inscripciones y paneles por integrar |
-| P03 · Gestión de recursos (CU01) | Fabio Mateo Gorena Orellana | `/Estrella/Recursos` | D/B · Inventario y disponibilidad SQL |
-| P04 · Registrar y modificar recurso (CU01) | Fabio Mateo Gorena Orellana | `/Estrella/Recursos/Formulario/{id?}` | D/B · Detalle SQL con ID. B · Formulario de alta, escritura y ejemplares pendientes |
+| P03 · Gestión de recursos (CU01) | Fabio Mateo Gorena Orellana | `/Estrella/Recursos` | D/B · Inventario y disponibilidad SQL. B · Enlace a modificar |
+| P04 · Registrar y modificar recurso (CU01) | Fabio Mateo Gorena Orellana | `/Estrella/Recursos/Formulario/{id?}` | D/B · Ficha y ejemplares en SQL. B · Alta, modificación, cambio de estado y baja lógica, alta y estado de ejemplares, con auditoría |
 | P05 · Catálogo de recursos disponibles | Susan Dilana Romero Valdez | `/Estrella/Catalogo` | E · Catálogo SQL. La pestaña Mis solicitudes queda pendiente |
 | P06 · Solicitar recurso (CU02) | Susan Dilana Romero Valdez | `/Estrella/Solicitudes/Nueva/{idRecurso}` | E · Ficha SQL. Envío pendiente |
 | P07 · Gestión de solicitudes (CU02) | Susan Dilana Romero Valdez | `/Estrella/Solicitudes` | B · Bandejas y operaciones pendientes. Enlace a P08 |
@@ -140,14 +140,16 @@ En listados futuros aplica `q`, `tipo`, `estado`, `rol`, `idRecurso`, `desde`, `
 | `GET /recursos` | D/B | Disponible · 200, filtros y página |
 | `GET /recursos/{id}` | D/B | Disponible · 200, ficha |
 | `GET /recursos/{id}/disponibilidad` | D/B | Disponible · 200, disponibilidad actual |
-| `POST /recursos` | B | Planificado · 201, ficha creada |
-| `PUT /recursos/{id}` | B | Planificado · 200, ficha modificada |
-| `PATCH /recursos/{id}/estado` | B | Planificado · 204 |
-| `GET /recursos/{id}/ejemplares` | D/B | Planificado · 200, listado paginado por estado |
-| `POST /recursos/{id}/ejemplares` | B | Planificado · 201, ejemplar creado |
-| `PATCH /recursos/{id}/ejemplares/{idEjemplar}/estado` | B | Planificado · 204 |
+| `POST /recursos` | B | Disponible · 201, ficha creada |
+| `PUT /recursos/{id}` | B | Disponible · 200, ficha modificada |
+| `PATCH /recursos/{id}/estado` | B | Disponible · 204 |
+| `GET /recursos/{id}/ejemplares` | D/B | Disponible · 200, listado paginado por estado |
+| `POST /recursos/{id}/ejemplares` | B | Disponible · 201, ejemplares creados |
+| `PATCH /recursos/{id}/ejemplares/{idEjemplar}/estado` | B | Disponible · 204 |
 
-DTO de alta o modificación, por ejemplo `{"codigo":"LIB-009","nombre":"Atlas","tipo":"Libro","ubicacion":"A-2","libro":{"autor":"Autor","isbn":null}}`. Para material se envía `materialDidactico` con `idMateria`, `formato` y `nivel`. Comprueba que el subtipo coincida con `tipo` y que exista la materia cuando se indique. El título del libro se guarda en `Recurso.nombre`. Stitch propone una categoría de material y «Primaria y Secundaria». El SQL ofrece formato y los niveles individuales `Inicial`, `Primaria` y `Secundaria`. Para estados usa `{"estado":"Baja"}` y para un ejemplar nuevo `{"codigoInventario":"LIB-009-01"}`. Verifica longitudes, unicidad, pertenencia y compatibilidad con el préstamo en curso. Ajusta existencias mediante ejemplares individuales con historial conservado.
+DTO de alta o modificación, por ejemplo `{"codigo":"LIB-009","nombre":"Atlas","tipo":"Libro","ubicacion":"A-2","libro":{"autor":"Autor","isbn":null}}`. Para material se envía `materialDidactico` con `idMateria`, `formato` y `nivel`. Comprueba que el subtipo coincida con `tipo` y que exista la materia cuando se indique. El título del libro se guarda en `Recurso.nombre`. Stitch propone una categoría de material y «Primaria y Secundaria». El SQL ofrece formato y los niveles individuales `Inicial`, `Primaria` y `Secundaria`. Para estados usa `{"estado":"Baja"}` y para un ejemplar nuevo `{"codigoInventario":"LIB-009-01"}`. Verifica longitudes, unicidad, pertenencia y compatibilidad con el préstamo en curso. Ajusta existencias mediante ejemplares individuales con historial conservado. Detalle de reglas, validaciones y pruebas en [docs/CU01-Gestionar-recursos.md](docs/CU01-Gestionar-recursos.md).
+
+Implementación: `ControlRecurso` (Application) valida y orquesta, `EscrituraRecursosSql` (Infrastructure) escribe en una transacción serializable con `sp_getapplock` (`Estrella.CU01`) y registra cada alta, modificación y cambio de estado en `Auditoria`. El alta recibe `cantidad` (0 a 200) y crea ejemplares `CODIGO-01`, `CODIGO-02`…; para agregar más se envía `{"cantidad":3}` a `POST /recursos/{id}/ejemplares`. El tipo no cambia después del registro. Los estados manuales del recurso son `Disponible`, `EnReparacion`, `Danado` y `Baja` (con `motivo` obligatorio), y los del ejemplar `Disponible`, `EnReparacion`, `Danado`, `Perdido` y `Baja`. `Prestado` lo asignan los préstamos. Las respuestas siguen la convención: `400` datos inválidos, `403` rol, `404` recurso o ejemplar ajeno, `409` baja con préstamos o solicitudes abiertas, ejemplar en préstamo o inventario ocupado.
 
 ### CU02 · Gestionar solicitudes · Susan Dilana Romero Valdez
 

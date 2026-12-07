@@ -22,6 +22,7 @@ public static class RegistroInfrastructure
         services.AddDbContext<GestionEscolarContext>(options => options.UseSqlServer(conexion.Cadena));
         services.AddScoped<ICuentasEstrella, CuentasSql>();
         services.AddScoped<ILecturaRecursos, LecturaRecursosSql>();
+        services.AddScoped<IEscrituraRecursos, EscrituraRecursosSql>();
         services.AddScoped<IGestionAcademica, GestionAcademicaSql>();
         services.AddScoped<IPrestamosPersonales, PrestamosPersonalesSql>();
         services.AddScoped<ILecturaHistorial, LecturaHistorialSql>();

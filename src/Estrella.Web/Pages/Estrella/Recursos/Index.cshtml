@@ -9,7 +9,7 @@
     <partial name="_Cabecera" model='new Cabecera("Gestión de recursos (CU01)", "Inventario de libros, material didáctico y existencias por recurso.")' />
     @if (puedeEditar)
     {
-        <a class="button button-primary" asp-page="/Estrella/Recursos/Formulario"><sge-icon name="edit" /> Abrir formulario de alta</a>
+        <a class="button button-primary" asp-page="/Estrella/Recursos/Formulario"><sge-icon name="add" /> Registrar recurso</a>
     }
 </div>
 <partial name="_FiltroRecursos" model="Model" />
@@ -54,7 +54,7 @@
                         <td class="mono">@recurso.CantidadDisponible</td>
                         <td class="mono">@recurso.CantidadTotal</td>
                         <td><a class="text-link" asp-page="/Estrella/Recursos/Formulario" asp-route-id="@recurso.IdRecurso"
-                               aria-label="Ver detalle de @recurso.Nombre">Ver detalle</a></td>
+                               aria-label="@(puedeEditar ? "Modificar" : "Ver detalle de") @recurso.Nombre">@(puedeEditar ? "Modificar" : "Ver detalle")</a></td>
                     </tr>
                 }
                 </tbody>
@@ -65,5 +65,5 @@
 </section>
 @if (puedeEditar)
 {
-    <p class="support-note"><sge-icon name="info" /> Alta, cambios de estado y mantenimiento de ejemplares pendientes en CU01.</p>
+    <p class="support-note"><sge-icon name="info" /> Abre un recurso para modificar sus datos, cambiar su estado o mantener sus ejemplares.</p>
 }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Estrella.Application.Acceso;
+using Estrella.Application.Recursos;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
@@ -14,6 +15,13 @@ internal sealed class SesionCookie(AccesoEstrella acceso) : CookieAuthentication
     public static int? PersonaDe(ClaimsPrincipal usuario) =>
         int.TryParse(usuario.FindFirstValue(IdPersona), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0
             ? id : null;
+
+    public static int? UsuarioDe(ClaimsPrincipal usuario) =>
+        int.TryParse(usuario.FindFirstValue(IdUsuario), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0
+            ? id : null;
+
+    public static OperadorRecursos OperadorRecursosDe(ClaimsPrincipal usuario) =>
+        new(UsuarioDe(usuario), usuario.FindFirstValue(ClaimTypes.Role));
 
     public static ClaimsPrincipal CrearPrincipal(IdentidadEstrella identidad) =>
         new(new ClaimsIdentity(

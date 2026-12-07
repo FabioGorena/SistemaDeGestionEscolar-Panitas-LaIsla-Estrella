@@ -34,6 +34,7 @@ builder.Services.AddSingleton(alertas);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<RelojEscolar>();
 builder.Services.AddScoped<ConsultaRecursos>();
+builder.Services.AddScoped<ControlRecurso>();
 builder.Services.AddScoped<ConsultaHistorial>();
 builder.Services.AddScoped<ConsultaUso>();
 builder.Services.AddScoped<ControlAlertas>();

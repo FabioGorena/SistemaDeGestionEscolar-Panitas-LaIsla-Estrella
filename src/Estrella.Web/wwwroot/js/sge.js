@@ -71,3 +71,17 @@ if (confirmacion) {
     });
     confirmacion.addEventListener("close", () => { pendiente = undefined; });
 }
+
+// CU01: muestra solo los datos específicos del tipo de recurso seleccionado.
+for (const selector of document.querySelectorAll("[data-tipo-recurso]")) {
+    const formulario = selector.form ?? selector.closest("form");
+    const actualizar = () => {
+        for (const seccion of formulario.querySelectorAll("[data-seccion-tipo]")) {
+            const activa = seccion.dataset.seccionTipo === selector.value;
+            seccion.hidden = !activa;
+            for (const campo of seccion.querySelectorAll("input, select, textarea")) campo.disabled = !activa;
+        }
+    };
+    selector.addEventListener("change", actualizar);
+    actualizar();
+}

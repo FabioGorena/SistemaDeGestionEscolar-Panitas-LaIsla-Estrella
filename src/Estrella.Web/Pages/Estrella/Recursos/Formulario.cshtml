@@ -1,75 +1,327 @@
 @page "{id:int?}"
 @model global::Estrella.Web.Pages.Estrella.Recursos.FormularioModel
 @{
-    ViewData["Title"] = "Registrar y modificar recurso (CU01)";
+    var titulo = Model.EsAlta ? "Registrar recurso (CU01)"
+        : Model.PuedeEditar ? "Modificar recurso (CU01)" : "Detalle del recurso (CU01)";
+    ViewData["Title"] = titulo;
     ViewData["Seccion"] = "Biblioteca";
-    var puedeEditar = User.IsInRole(RolesEstrella.Bibliotecario);
+    var detalle = Model.Detalle;
+    var idRecurso = detalle?.Recurso.IdRecurso;
+    var mostrarFormulario = Model.PuedeEditar && (Model.EsAlta || detalle is not null);
 }
 <a class="back-link" asp-page="/Estrella/Recursos/Index"><sge-icon name="arrow_back" /> Volver al inventario</a>
-<partial name="_Cabecera" model='new Cabecera("Registrar y modificar recurso (CU01)", Model.EsAlta
-    ? "Campos previstos para el alta de libros y materiales didácticos."
-    : "Consulta los datos registrados y la disponibilidad del recurso.")' />
+<partial name="_Cabecera" model='new Cabecera(titulo, Model.EsAlta
+    ? "Registra un libro o material didáctico con sus ejemplares iniciales."
+    : Model.PuedeEditar ? "Actualiza los datos, el estado y los ejemplares del recurso."
+    : "Consulta los datos registrados, la disponibilidad y los ejemplares del recurso.")' />
+
+@if (Model.Confirmacion is { } confirmacion)
+{
+    <p class="card resultado-operacion" role="status"><sge-icon name="check_circle" /> @confirmacion</p>
+}
+@if (Model.ErrorOperacion is { } errorOperacion)
+{
+    <div class="page-section"><partial name="_Estado" model="errorOperacion" /></div>
+}
+<div asp-validation-summary="All"></div>
+
 @if (Model.EstadoConsulta is { } estado)
 {
     <partial name="_Estado" model="estado" />
 }
-else if (Model.Detalle is { } detalle)
-{
-    <partial name="_FichaRecurso" model="detalle" />
-    @if (!detalle.TipoCoherente)
-    {
-        <div class="page-section"><partial name="_Estado" model='PanelEstado.Error("Ficha de recurso incompleta",
-            "El tipo registrado requiere una ficha de libro o material didáctico que coincida con el inventario.")' /></div>
-    }
-    <div class="button-row page-section">
-        <a class="button button-secondary" asp-page="/Estrella/Uso/Detalle" asp-route-idRecurso="@detalle.Recurso.IdRecurso">
-            <sge-icon name="analytics" /> Historial de uso
-        </a>
-        @if (puedeEditar)
-        {
-            <button type="button" class="button button-primary" disabled>Guardar cambios</button>
-            <button type="button" class="button button-secondary" disabled>Dar de baja</button>
-            <button type="button" class="button button-secondary" disabled>Mantener ejemplares</button>
-        }
-    </div>
-    @if (puedeEditar)
-    {
-        <p class="support-note"><sge-icon name="info" /> Edición, baja lógica y cambios de ejemplares pendientes en CU01.</p>
-    }
-}
 else
 {
-    <partial name="_Estado" model='PanelEstado.Pendiente("CU01 habilitará el registro y validará los datos específicos de cada tipo.")' />
-    <fieldset class="stack page-section" disabled>
-        <section class="card section-card">
-            <h2>Información general</h2>
-            <div class="form-grid">
-                <div class="field"><label for="codigo">Código</label><input id="codigo" maxlength="20" /></div>
-                <div class="field"><label for="nombre">Nombre o título</label><input id="nombre" maxlength="150" /></div>
-                <div class="field"><label for="tipo">Tipo</label><select id="tipo"><option>Libro</option><option>Material didáctico</option></select></div>
-                <div class="field"><label for="ubicacion">Ubicación</label><input id="ubicacion" maxlength="100" /></div>
-                <div class="field field-wide"><label for="descripcion">Descripción</label><textarea id="descripcion" maxlength="400" rows="3"></textarea></div>
-            </div>
-        </section>
-        <div class="split-grid">
+    @if (detalle is not null && !detalle.TipoCoherente)
+    {
+        <div class="page-section"><partial name="_Estado" model='PanelEstado.Error("Ficha de recurso incompleta",
+            Model.PuedeEditar
+                ? "Falta la ficha de libro o material didáctico. Completa los datos específicos y guarda para corregirla."
+                : "El tipo registrado requiere una ficha de libro o material didáctico que coincida con el inventario.")' /></div>
+    }
+
+    @if (mostrarFormulario)
+    {
+        @if (detalle is not null)
+        {
+            <section class="card section-card page-section" aria-label="Resumen de disponibilidad">
+                <div class="resource-heading">
+                    <span class="tile-icon"><sge-icon name='@(detalle.Recurso.Tipo == "Libro" ? "library_books" : "inventory_2")' /></span>
+                    <div><p class="catalog-type">@SgeUi.Etiqueta(detalle.Recurso.Tipo) · <span class="mono">@detalle.Recurso.Codigo</span></p>
+                        <h2>@detalle.Recurso.Nombre</h2></div>
+                    <partial name="_EstadoVisual" model="SgeUi.EstadoRecurso(detalle.Recurso.Estado)" />
+                </div>
+                <dl class="detail-grid">
+                    <div><dt>Ejemplares disponibles</dt><dd class="mono">@detalle.Recurso.CantidadDisponible</dd></div>
+                    <div><dt>Total de ejemplares</dt><dd class="mono">@detalle.Recurso.CantidadTotal</dd></div>
+                    <div><dt>Fecha de registro</dt><dd class="mono">@detalle.FechaRegistro.ToString("dd/MM/yyyy")</dd></div>
+                </dl>
+            </section>
+        }
+
+        <form method="post" asp-page="/Estrella/Recursos/Formulario" asp-route-id="@idRecurso" class="stack page-section" novalidate>
             <section class="card section-card">
+                <h2>Información general</h2>
+                <p class="field-note">Los campos específicos se adaptan según el tipo de recurso. Los marcados con * son obligatorios.</p>
+                <div class="form-grid">
+                    <div class="field">
+                        <label asp-for="Entrada.Codigo">Código del recurso *</label>
+                        <input asp-for="Entrada.Codigo" class="mono" maxlength="20" required autocomplete="off" placeholder="LIB-010" />
+                        <span asp-validation-for="Entrada.Codigo" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label for="tipo-recurso">Tipo de recurso *</label>
+                        @if (Model.EsAlta)
+                        {
+                            <select id="tipo-recurso" name="Entrada.Tipo" data-tipo-recurso required>
+                                <option value="Libro" selected="@(Model.Entrada.Tipo == "Libro")">Libro</option>
+                                <option value="MaterialDidactico" selected="@(Model.Entrada.Tipo == "MaterialDidactico")">Material didáctico</option>
+                            </select>
+                        }
+                        else
+                        {
+                            <select id="tipo-recurso" data-tipo-recurso disabled aria-describedby="tipo-ayuda">
+                                <option value="@Model.Entrada.Tipo" selected>@SgeUi.Etiqueta(Model.Entrada.Tipo ?? "")</option>
+                            </select>
+                            <input type="hidden" name="Entrada.Tipo" value="@Model.Entrada.Tipo" />
+                            <small id="tipo-ayuda" class="field-note">El tipo no cambia después del registro.</small>
+                        }
+                        <span asp-validation-for="Entrada.Tipo" class="field-error"></span>
+                    </div>
+                    <div class="field field-wide">
+                        <label asp-for="Entrada.Nombre">Nombre o título *</label>
+                        <input asp-for="Entrada.Nombre" maxlength="150" required />
+                        <span asp-validation-for="Entrada.Nombre" class="field-error"></span>
+                    </div>
+                    <div class="field field-wide">
+                        <label asp-for="Entrada.Descripcion">Descripción</label>
+                        <textarea asp-for="Entrada.Descripcion" maxlength="400" rows="3"></textarea>
+                        <span asp-validation-for="Entrada.Descripcion" class="field-error"></span>
+                    </div>
+                    @if (Model.EsAlta)
+                    {
+                        <div class="field">
+                            <label asp-for="Entrada.Cantidad">Cantidad de ejemplares *</label>
+                            <input asp-for="Entrada.Cantidad" type="number" min="0" max="@ControlRecurso.MaximoEjemplaresPorOperacion"
+                                   step="1" inputmode="numeric" required aria-describedby="cantidad-ayuda" />
+                            <small id="cantidad-ayuda" class="field-note">Se crean ejemplares individuales con códigos de inventario correlativos.</small>
+                            <span asp-validation-for="Entrada.Cantidad" class="field-error"></span>
+                        </div>
+                    }
+                    <div class="field">
+                        <label asp-for="Entrada.Ubicacion">Ubicación física</label>
+                        <input asp-for="Entrada.Ubicacion" maxlength="100" placeholder="Estante A-1" />
+                        <span asp-validation-for="Entrada.Ubicacion" class="field-error"></span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card section-card" data-seccion-tipo="Libro">
                 <h2>Datos específicos del libro</h2>
                 <div class="form-grid">
-                    <div class="field"><label for="autor">Autor</label><input id="autor" maxlength="150" /></div>
-                    <div class="field"><label for="isbn">ISBN</label><input id="isbn" maxlength="20" /></div>
-                    <div class="field"><label for="editorial">Editorial</label><input id="editorial" maxlength="100" /></div>
-                    <div class="field"><label for="publicacion">Año de publicación</label><input id="publicacion" type="number" /></div>
+                    <div class="field field-wide">
+                        <label asp-for="Entrada.Autor">Autor *</label>
+                        <input asp-for="Entrada.Autor" maxlength="150" required />
+                        <span asp-validation-for="Entrada.Autor" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Entrada.Isbn">ISBN</label>
+                        <input asp-for="Entrada.Isbn" class="mono" maxlength="20" placeholder="978-0-00-000000-0" />
+                        <span asp-validation-for="Entrada.Isbn" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Entrada.Editorial">Editorial</label>
+                        <input asp-for="Entrada.Editorial" maxlength="100" />
+                        <span asp-validation-for="Entrada.Editorial" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Entrada.AnioPublicacion">Año de publicación</label>
+                        <input asp-for="Entrada.AnioPublicacion" type="number" min="1450" max="@(DateTime.Today.Year + 1)" step="1" inputmode="numeric" />
+                        <span asp-validation-for="Entrada.AnioPublicacion" class="field-error"></span>
+                    </div>
                 </div>
             </section>
-            <section class="card section-card">
+
+            <section class="card section-card" data-seccion-tipo="MaterialDidactico">
                 <h2>Datos específicos del material didáctico</h2>
                 <div class="form-grid">
-                    <div class="field"><label for="materia">Materia</label><select id="materia"><option>Seleccionar materia</option></select></div>
-                    <div class="field"><label for="formato">Formato</label><input id="formato" maxlength="50" /></div>
-                    <div class="field"><label for="nivel">Nivel</label><select id="nivel"><option>Inicial</option><option>Primaria</option><option>Secundaria</option></select></div>
+                    <div class="field">
+                        <label asp-for="Entrada.IdMateria">Materia relacionada</label>
+                        <select asp-for="Entrada.IdMateria">
+                            <option value="">Sin materia</option>
+                            @foreach (var materia in Model.Materias)
+                            {
+                                <option value="@materia.IdMateria">@materia.Nombre</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Entrada.IdMateria" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Entrada.Formato">Formato</label>
+                        <input asp-for="Entrada.Formato" maxlength="50" placeholder="Equipo, lámina, maqueta…" />
+                        <span asp-validation-for="Entrada.Formato" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Entrada.Nivel">Nivel educativo</label>
+                        <select asp-for="Entrada.Nivel">
+                            <option value="">Sin nivel</option>
+                            @foreach (var nivel in ControlRecurso.Niveles)
+                            {
+                                <option value="@nivel">@nivel</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Entrada.Nivel" class="field-error"></span>
+                    </div>
                 </div>
             </section>
+
+            <div class="button-row">
+                <a class="button button-secondary" asp-page="/Estrella/Recursos/Index">Cancelar</a>
+                <button type="submit" class="button button-primary">
+                    <sge-icon name="save" /> @(Model.EsAlta ? "Guardar recurso" : "Guardar cambios")
+                </button>
+            </div>
+        </form>
+    }
+    else if (detalle is not null)
+    {
+        <partial name="_FichaRecurso" model="detalle" />
+    }
+
+    @if (detalle is not null)
+    {
+        <div class="button-row page-section">
+            <a class="button button-secondary" asp-page="/Estrella/Uso/Detalle" asp-route-idRecurso="@detalle.Recurso.IdRecurso">
+                <sge-icon name="analytics" /> Historial de uso
+            </a>
         </div>
-        <button type="button" class="button button-primary" disabled>Guardar recurso</button>
-    </fieldset>
+
+        @if (Model.PuedeEditar)
+        {
+            var esBaja = detalle.Recurso.Estado == "Baja";
+            <section id="estado-recurso" class="card section-card stack page-section" aria-labelledby="estado-titulo">
+                <div class="button-row">
+                    <h2 id="estado-titulo">Estado del recurso</h2>
+                    <partial name="_EstadoVisual" model="SgeUi.EstadoRecurso(detalle.Recurso.Estado)" />
+                </div>
+                <p class="field-note">La baja es lógica: el recurso deja de aparecer en el catálogo y conserva su historial.
+                    No se permite con ejemplares en préstamo ni con solicitudes pendientes o aprobadas sin entregar.</p>
+                <form method="post" asp-page-handler="Estado" asp-route-id="@detalle.Recurso.IdRecurso" class="form-grid"
+                      data-confirmar="Cambiar estado" data-confirmar-detalle="Se registrará el cambio de estado de @detalle.Recurso.Codigo en la auditoría.">
+                    <div class="field">
+                        <label for="estado-nuevo">Nuevo estado</label>
+                        <select id="estado-nuevo" name="estado" required>
+                            @foreach (var opcion in ControlRecurso.EstadosManuales)
+                            {
+                                <option value="@opcion" selected="@(opcion == (esBaja ? "Disponible" : detalle.Recurso.Estado))">@SgeUi.Etiqueta(opcion)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="estado-motivo">Motivo <span class="field-note">(obligatorio para la baja)</span></label>
+                        <input id="estado-motivo" name="motivo" maxlength="400" />
+                    </div>
+                    <div class="button-row form-actions">
+                        <button type="submit" class="button button-secondary">
+                            <sge-icon name="edit" /> @(esBaja ? "Reactivar o cambiar estado" : "Cambiar estado")
+                        </button>
+                    </div>
+                </form>
+            </section>
+        }
+
+        <section id="ejemplares" class="card page-section" aria-labelledby="ejemplares-titulo">
+            <header class="card-heading">
+                <div>
+                    <h2 id="ejemplares-titulo">Ejemplares</h2>
+                    <p>@detalle.Recurso.CantidadDisponible disponibles de @detalle.Recurso.CantidadTotal en inventario
+                        (los ejemplares de baja no cuentan en el total).</p>
+                </div>
+            </header>
+            @if (Model.PuedeEditar && detalle.Recurso.Estado != "Baja")
+            {
+                <div class="card-body">
+                    <form method="post" asp-page-handler="Ejemplares" asp-route-id="@detalle.Recurso.IdRecurso" class="form-grid">
+                        <div class="field">
+                            <label for="ejemplares-cantidad">Agregar ejemplares</label>
+                            <input id="ejemplares-cantidad" name="cantidad" type="number" min="1"
+                                   max="@ControlRecurso.MaximoEjemplaresPorOperacion" step="1" value="1" inputmode="numeric" required />
+                        </div>
+                        <div class="button-row form-actions">
+                            <button type="submit" class="button button-primary"><sge-icon name="add" /> Agregar</button>
+                        </div>
+                    </form>
+                </div>
+            }
+            @if (Model.Ejemplares is { } ejemplares)
+            {
+                @if (ejemplares.Total == 0)
+                {
+                    <div class="card-body"><partial name="_Estado" model='PanelEstado.Vacio("Sin ejemplares",
+                        Model.PuedeEditar ? "Agrega ejemplares para que el recurso tenga existencias." : "El recurso todavía no tiene ejemplares registrados.")' /></div>
+                }
+                else
+                {
+                    <div class="table-scroll" role="region" tabindex="0" aria-label="Tabla de ejemplares">
+                        <table>
+                            <thead><tr>
+                                <th scope="col">Código de inventario</th><th scope="col">Estado</th><th scope="col">Préstamo</th>
+                                @if (Model.PuedeEditar) { <th scope="col">Cambiar estado</th> }
+                            </tr></thead>
+                            <tbody>
+                            @foreach (var ejemplar in ejemplares.Items)
+                            {
+                                <tr>
+                                    <th scope="row" class="mono">@ejemplar.CodigoInventario</th>
+                                    <td><partial name="_EstadoVisual" model="SgeUi.EstadoRecurso(ejemplar.Estado)" /></td>
+                                    <td>@(ejemplar.EnPrestamo ? "En préstamo" : "—")</td>
+                                    @if (Model.PuedeEditar)
+                                    {
+                                        <td>
+                                            @if (ejemplar.EnPrestamo)
+                                            {
+                                                <small class="field-note">Cambia al registrar la devolución.</small>
+                                            }
+                                            else
+                                            {
+                                                <form method="post" asp-page-handler="EstadoEjemplar" asp-route-id="@detalle.Recurso.IdRecurso" class="button-row ejemplar-form">
+                                                    <input type="hidden" name="idEjemplar" value="@ejemplar.IdEjemplar" />
+                                                    <input type="hidden" name="pagina" value="@ejemplares.PaginaActual" />
+                                                    <label class="sr-only" for="estado-@ejemplar.IdEjemplar">Estado de @ejemplar.CodigoInventario</label>
+                                                    <select id="estado-@ejemplar.IdEjemplar" name="estado">
+                                                        @foreach (var opcion in ControlRecurso.EstadosEjemplarManuales)
+                                                        {
+                                                            <option value="@opcion" selected="@(opcion == ejemplar.Estado)">@SgeUi.Etiqueta(opcion)</option>
+                                                        }
+                                                    </select>
+                                                    <button type="submit" class="button button-secondary" aria-label="Guardar estado de @ejemplar.CodigoInventario">Guardar</button>
+                                                </form>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    var paginas = (int)Math.Ceiling(ejemplares.Total / (double)ejemplares.TamanoPagina);
+                    @if (paginas > 1)
+                    {
+                        <nav class="pagination" aria-label="Páginas de ejemplares">
+                            @if (ejemplares.PaginaActual > 1)
+                            {
+                                <a class="button button-secondary" asp-route-id="@detalle.Recurso.IdRecurso"
+                                   asp-route-pagina="@(ejemplares.PaginaActual - 1)" asp-fragment="ejemplares">Anterior</a>
+                            }
+                            <span>Página @ejemplares.PaginaActual de @paginas</span>
+                            @if (ejemplares.PaginaActual < paginas)
+                            {
+                                <a class="button button-secondary" asp-route-id="@detalle.Recurso.IdRecurso"
+                                   asp-route-pagina="@(ejemplares.PaginaActual + 1)" asp-fragment="ejemplares">Siguiente</a>
+                            }
+                        </nav>
+                    }
+                }
+            }
+        </section>
+    }
 }
