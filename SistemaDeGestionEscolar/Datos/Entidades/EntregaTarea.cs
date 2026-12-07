@@ -12,4 +12,5 @@ public class EntregaTarea
 
     public Tarea Tarea { get; set; } = null!;
     public Inscripcion Inscripcion { get; set; } = null!;
+    public Calificacion? Calificacion { get; set; }
 }

@@ -1,0 +1,65 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Estudiantes.TareasModel
+@{
+    ViewData["Title"] = "Tareas y horario";
+}
+
+@if (Model.Agenda.Curso is { } curso)
+{
+    <p class="text-muted">@curso.Curso</p>
+    <div class="row g-3">
+        <section class="col-12 col-xl-6" aria-labelledby="tareas">
+            <div class="academico-panel h-100">
+                <h2 class="h5" id="tareas">Tareas por fecha de entrega</h2>
+                @if (Model.Agenda.Tareas.Count == 0)
+                {
+                    <p class="mb-0">Todavía no hay tareas para tu curso.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var tarea in Model.Agenda.Tareas)
+                        {
+                            <li class="list-group-item px-0">
+                                <a class="fw-bold text-break" asp-page="Tarea" asp-route-id="@tarea.Id">@tarea.Titulo</a>
+                                <div class="small text-muted">@tarea.Materia · Entrega @Formato.FechaHora(tarea.Limite)</div>
+                                <div class="small">Estado de entrega · @Formato.EstadoEntrega(tarea.EstadoEntrega)</div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </section>
+
+        <section class="col-12 col-xl-6" aria-labelledby="horario">
+            <div class="academico-panel h-100">
+                <h2 class="h5" id="horario">Horario semanal</h2>
+                @if (Model.Agenda.Horario.Count == 0)
+                {
+                    <p class="mb-0">Tu curso aún no tiene horario.</p>
+                }
+                @foreach (var dia in Model.Agenda.Horario.GroupBy(b => b.Dia))
+                {
+                    <h3 class="h6 mt-3">@Formato.Dias[dia.Key]</h3>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var bloque in dia)
+                        {
+                            <li class="list-group-item px-0">
+                                <span class="text-nowrap">@Formato.Hora(bloque.Inicio)–@Formato.Hora(bloque.Fin)</span>
+                                <strong class="ms-2">@bloque.Materia</strong>
+                                @if (bloque.Aula is not null)
+                                {
+                                    <div class="small text-muted">@bloque.Aula</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </section>
+    </div>
+}
+else
+{
+    <p class="alert alert-info">No tienes una inscripción activa en la gestión actual.</p>
+}

@@ -184,6 +184,7 @@ public class GestionEscolarContext(DbContextOptions<GestionEscolarContext> opcio
             e.Property(x => x.FechaEntrega).HasColumnType("datetime2(0)");
             e.HasOne(x => x.Tarea).WithMany().HasForeignKey(x => x.IdTarea);
             e.HasOne(x => x.Inscripcion).WithMany().HasForeignKey(x => x.IdInscripcion);
+            e.HasOne(x => x.Calificacion).WithOne().HasForeignKey<EntregaTarea>(x => x.IdCalificacion);
         });
         mb.Entity<SesionClase>(e =>
         {

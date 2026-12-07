@@ -1,0 +1,107 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Consultas.CalificacionesModel
+@{
+    ViewData["Title"] = Model.EsTutor ? "Calificaciones y asistencia" : "Mis calificaciones";
+}
+
+@if (Model.Datos is { } datos)
+{
+    @if (Model.EsTutor && datos.Estudiantes.Count == 0)
+    {
+        <p class="alert alert-info">No tienes estudiantes vinculados.</p>
+    }
+    else
+    {
+        @if (Model.EsTutor || datos.Periodos.Count > 0)
+        {
+            <form method="get" class="barra-herramientas flex-wrap mb-3">
+                @if (Model.EsTutor)
+                {
+                    <div class="campo">
+                        <label class="form-label" for="estudiante">Estudiante vinculado</label>
+                        <select class="form-select" id="estudiante" name="idEstudiante">
+                            @foreach (var estudiante in datos.Estudiantes)
+                            {
+                                <option value="@estudiante.Id" selected="@(estudiante.Id == datos.IdEstudiante)">@estudiante.Nombre</option>
+                            }
+                        </select>
+                    </div>
+                }
+                @if (datos.Periodos.Count > 0)
+                {
+                    <div class="campo">
+                        <label class="form-label" for="periodo">Periodo</label>
+                        <select class="form-select" id="periodo" name="idPeriodo">
+                            @foreach (var periodo in datos.Periodos)
+                            {
+                                <option value="@periodo.Id" selected="@(periodo.Id == datos.IdPeriodo)">@periodo.Nombre</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <button class="btn btn-outline-primary" type="submit">Consultar</button>
+            </form>
+        }
+
+        @if (datos.Curso is null)
+        {
+            <p class="alert alert-info">No hay una inscripción activa en la gestión actual.</p>
+        }
+        else if (datos.IdPeriodo is null)
+        {
+            <p class="alert alert-info">El curso aún no tiene periodos disponibles.</p>
+        }
+        else
+        {
+            <p class="text-muted">@datos.Curso.Curso</p>
+            <section class="academico-panel mb-3" aria-labelledby="notas">
+                <h2 class="h5" id="notas">Calificaciones publicadas</h2>
+                @if (datos.Notas.Count == 0)
+                {
+                    <p class="mb-0">No hay calificaciones publicadas en este periodo.</p>
+                }
+                else
+                {
+                    <div class="table-responsive academico-tabla">
+                        <table class="table">
+                            <thead><tr><th scope="col">Materia</th><th scope="col">Evaluación</th><th scope="col">Nota</th></tr></thead>
+                            <tbody>
+                            @foreach (var nota in datos.Notas)
+                            {
+                                <tr><td>@nota.Materia</td><td class="text-break">@nota.Evaluacion</td><td>@Formato.Nota(nota.Nota)</td></tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+            @if (Model.EsTutor)
+            {
+                <section class="academico-panel" aria-labelledby="asistencia">
+                    <h2 class="h5" id="asistencia">Asistencia</h2>
+                    @if (datos.Asistencia.Count == 0)
+                    {
+                        <p class="mb-0">No hay registros de asistencia en este periodo.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive academico-tabla">
+                            <table class="table">
+                                <thead><tr><th scope="col">Fecha</th><th scope="col">Materia</th><th scope="col">Estado</th></tr></thead>
+                                <tbody>
+                                @foreach (var asistencia in datos.Asistencia)
+                                {
+                                    <tr>
+                                        <td>@Formato.Fecha(asistencia.Fecha)</td><td>@asistencia.Materia</td>
+                                        <td>@asistencia.Estado@(asistencia.Justificado ? " (justificado)" : "")</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            }
+        }
+    }
+}

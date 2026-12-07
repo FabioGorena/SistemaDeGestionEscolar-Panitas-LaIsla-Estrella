@@ -6,6 +6,7 @@ using SistemaDeGestionEscolar.Servicios.Asistencia;
 using SistemaDeGestionEscolar.Servicios.Autorizaciones;
 using SistemaDeGestionEscolar.Servicios.Calificaciones;
 using SistemaDeGestionEscolar.Servicios.Comun;
+using SistemaDeGestionEscolar.Servicios.Consultas;
 using SistemaDeGestionEscolar.Servicios.Tareas;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -43,6 +44,7 @@ builder.Services.AddScoped<RegistroCalificacionesService>();
 builder.Services.AddScoped<ReporteRendimientoService>();
 builder.Services.AddScoped<EmisionBoletaService>();
 builder.Services.AddScoped<AsignacionTareaService>();
+builder.Services.AddScoped<ConsultaEstudiantilService>();
 builder.Services.AddScoped<RegistroAsistenciaService>();
 builder.Services.AddScoped<JustificacionService>();
 builder.Services.AddScoped<SolicitudAutorizacionService>();
@@ -60,6 +62,8 @@ builder.Services.AddRazorPages(opciones =>
     opciones.Conventions.AuthorizeFolder("/Reportes", Politicas.ProfesorODirector);
     opciones.Conventions.AuthorizeFolder("/Secretaria", Politicas.Secretaria);
     opciones.Conventions.AuthorizeFolder("/Tareas", Politicas.Profesor);
+    opciones.Conventions.AuthorizeFolder("/Estudiantes", Politicas.Estudiante);
+    opciones.Conventions.AuthorizeFolder("/Consultas", Politicas.EstudianteOTutor);
     opciones.Conventions.AuthorizeFolder("/Profesor", Politicas.Profesor);
     opciones.Conventions.AuthorizeFolder("/Director", Politicas.Director);
     opciones.Conventions.AuthorizeFolder("/Asistencia", Politicas.ProfesorODirector);

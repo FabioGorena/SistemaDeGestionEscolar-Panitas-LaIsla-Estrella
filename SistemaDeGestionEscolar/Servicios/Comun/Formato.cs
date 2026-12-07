@@ -14,6 +14,14 @@ public static class Formato
     public static string Hora(TimeOnly hora) => hora.ToString("HH:mm", Inv);
     public static string FechaIso(DateOnly fecha) => fecha.ToString("yyyy-MM-dd", Inv);
 
+    public static string EstadoEntrega(string? estado) => estado switch
+    {
+        "FueraDePlazo" => "Fuera de plazo",
+        "NoEntregado" => "No entregado",
+        null or "" => "Sin registro",
+        _ => estado
+    };
+
     public static readonly string[] Dias = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
     /// <summary>Día de la semana en la convención del esquema (1 = lunes ... 7 = domingo).</summary>

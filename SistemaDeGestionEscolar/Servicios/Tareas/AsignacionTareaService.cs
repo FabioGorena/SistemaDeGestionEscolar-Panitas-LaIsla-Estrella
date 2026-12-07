@@ -40,7 +40,7 @@ public class AsignacionTareaService(
         var (titulo, descripcion, fechaEntrega) = Validar(entrada);
 
         ArchivoGuardado? guardado = null;
-        if (adjunto is { Length: > 0 })
+        if (adjunto is not null)
             guardado = await almacen.GuardarAsync(adjunto, "tareas", ExtensionesPermitidas, ct);
 
         try

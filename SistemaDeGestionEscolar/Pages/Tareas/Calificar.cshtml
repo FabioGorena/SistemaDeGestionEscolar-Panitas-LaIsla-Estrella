@@ -1,0 +1,106 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Tareas.CalificarModel
+@{
+    ViewData["Title"] = "Calificar tarea";
+}
+
+<partial name="_Mensajes" model="Model" />
+
+@if (Model.Tareas.Count == 0)
+{
+    <p class="alert alert-info">No hay tareas disponibles para calificar.</p>
+}
+else
+{
+    <form method="get" class="barra-herramientas mb-3">
+        <div class="campo">
+            <label class="form-label" for="IdTarea">Tarea, curso y materia</label>
+            <select class="form-select" id="IdTarea" name="IdTarea" required>
+                <option value="">Seleccione una tarea</option>
+                @foreach (var tarea in Model.Tareas)
+                {
+                    <option value="@tarea.Id" selected="@(tarea.Id == Model.IdTarea)">@tarea.Titulo — @tarea.Curso</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-outline-primary">Ver tarea</button>
+    </form>
+}
+
+@if (Model.Grilla is { } grilla)
+{
+    <section class="academico-panel">
+        <h2 class="h5">@grilla.Tarea.Titulo</h2>
+        <p class="text-muted">@grilla.Tarea.Curso</p>
+        @if (grilla.IdPeriodo is int periodo)
+        {
+            <form method="get" class="barra-herramientas mb-3">
+                <input type="hidden" name="IdTarea" value="@grilla.Tarea.Id" />
+                <div class="campo">
+                    <label class="form-label" for="IdPeriodo">Periodo de la calificación</label>
+                    <select class="form-select" id="IdPeriodo" name="IdPeriodo">
+                        @foreach (var p in grilla.Periodos)
+                        {
+                            <option value="@p.Id" selected="@(p.Id == periodo)">@p.Texto</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-outline-primary">Cambiar periodo</button>
+            </form>
+            @if (grilla.PeriodoCerrado)
+            {
+                <p class="alert alert-warning">El periodo está cerrado. Las nuevas notas quedan en borrador hasta que el Director las autorice.</p>
+            }
+            @if (grilla.Estudiantes.Count == 0)
+            {
+                <p class="mb-0">Este curso no tiene estudiantes inscritos.</p>
+            }
+            else
+            {
+                <form method="post">
+                    <input type="hidden" name="IdTarea" value="@grilla.Tarea.Id" />
+                    <input type="hidden" name="IdPeriodo" value="@periodo" />
+                    <div class="table-responsive academico-tabla">
+                        <table class="table">
+                            <thead><tr><th scope="col">Estudiante</th><th scope="col">Nota (1–100)</th><th scope="col">Estado</th></tr></thead>
+                            <tbody>
+                            @foreach (var fila in grilla.Estudiantes)
+                            {
+                                <tr>
+                                    <th scope="row">@fila.Estudiante</th>
+                                    <td>
+                                        @if (fila.Nota is decimal nota)
+                                        {
+                                            @Formato.Nota(nota)
+                                        }
+                                        else
+                                        {
+                                            <input class="form-control" style="max-width: 8rem" type="number" min="1" max="100" step="1"
+                                                   name="Entrada.Notas[@fila.IdInscripcion]"
+                                                   aria-label="Nota de @fila.Estudiante"
+                                                   value="@Model.Entrada.Notas.GetValueOrDefault(fila.IdInscripcion)" />
+                                        }
+                                    </td>
+                                    <td>@(fila.Estado ?? "Sin calificar")</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (grilla.Estudiantes.Any(f => f.Nota is null))
+                    {
+                        <button type="submit" class="btn btn-primary mt-3">Guardar calificaciones</button>
+                    }
+                    @if (grilla.Estudiantes.Any(f => f.Nota is not null))
+                    {
+                        <a class="btn btn-link mt-3" asp-page="/Calificaciones/Modificar">Modificar una nota registrada</a>
+                    }
+                </form>
+            }
+        }
+        else
+        {
+            <p class="mb-0">No hay periodos en esta gestión.</p>
+        }
+    </section>
+}

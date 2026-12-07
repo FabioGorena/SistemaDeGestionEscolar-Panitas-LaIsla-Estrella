@@ -30,7 +30,7 @@ public class AsignarModel(UsuarioActual usuario, AsignacionTareaService servicio
     public async Task<IActionResult> OnPostAsync()
     {
         List<TareaPublicada> publicadas = [];
-        var ok = await IntentarAsync(async () =>
+        var ok = ModelState.IsValid && await IntentarAsync(async () =>
         {
             var persona = usuario.IdPersona ?? throw new ErrorNegocio("Su usuario no está vinculado a una persona.");
             publicadas = await servicio.PublicarAsync(usuario.IdUsuario, persona,
@@ -44,6 +44,7 @@ public class AsignarModel(UsuarioActual usuario, AsignacionTareaService servicio
                 : $"Tarea publicada en {publicadas.Count} cursos: {string.Join("; ", publicadas.Select(p => p.Curso))}.";
             return RedirectToPage("/Tareas/Index", new { IdAsignacion });
         }
+        MensajeError ??= "Revise el curso, la fecha y los datos de la tarea.";
         await CargarAsync();
         return Page();
     }

@@ -23,6 +23,10 @@
         enlaces.Add(("/Reportes/Rendimiento", "Reportes de rendimiento", "grafico"));
     if (Usuario.EsSecretaria)
         enlaces.Add(("/Secretaria/Boleta", "Boletas de calificaciones", "documento"));
+    if (Usuario.EsEstudiante)
+        enlaces.Add(("/Estudiantes/Tareas", "Tareas y horario", "tareas"));
+    if (Usuario.EsEstudiante || Usuario.EsTutor)
+        enlaces.Add(("/Consultas/Calificaciones", Usuario.EsTutor ? "Calificaciones y asistencia" : "Mis calificaciones", "planilla"));
     var iconos = new Dictionary<string, string>
     {
         ["inicio"] = "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -59,7 +63,9 @@
         <nav id="navegacion-academica" class="collapse academico-enlaces" aria-label="Navegación principal">
             @foreach (var enlace in enlaces)
             {
-                var activo = pagina == enlace.Ruta || (enlace.Ruta == "/Tareas/Index" && pagina.StartsWith("/Tareas"));
+                var activo = pagina == enlace.Ruta
+                    || (enlace.Ruta == "/Tareas/Index" && pagina.StartsWith("/Tareas/"))
+                    || (enlace.Ruta == "/Estudiantes/Tareas" && pagina.StartsWith("/Estudiantes/"));
                 <a class="@(activo ? "activo" : null)" aria-current="@(activo ? "page" : null)" asp-page="@enlace.Ruta">
                     <svg class="academico-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@iconos[enlace.Icono]" /></svg>@enlace.Texto
                 </a>

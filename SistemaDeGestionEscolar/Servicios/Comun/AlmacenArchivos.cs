@@ -1,3 +1,5 @@
+using System.IO.Compression;
+
 namespace SistemaDeGestionEscolar.Servicios.Comun;
 
 public record ArchivoGuardado(string Nombre, string Formato, long TamanoBytes, string RutaRelativa);
@@ -41,12 +43,21 @@ public class AlmacenArchivos : IAlmacenArchivos
         var nombreOriginal = Path.GetFileName(archivo.FileName);
         var extension = Path.GetExtension(nombreOriginal).TrimStart('.').ToLowerInvariant();
         if (extension.Length == 0 || !extensionesPermitidas.Contains(extension)) throw new ErrorNegocio(mensaje);
+        if (!CoincideFormato(archivo, extension)) throw new ErrorNegocio(mensaje);
 
         var relativa = $"{subcarpeta.Trim('/')}/{Guid.NewGuid():N}.{extension}";
         var fisica = ResolverRuta(relativa);
         Directory.CreateDirectory(Path.GetDirectoryName(fisica)!);
-        await using (var destino = File.Create(fisica))
+        try
+        {
+            await using var destino = new FileStream(fisica, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             await archivo.CopyToAsync(destino, ct);
+        }
+        catch
+        {
+            EliminarSiExiste(relativa);
+            throw;
+        }
 
         if (nombreOriginal.Length > 150) nombreOriginal = nombreOriginal[..(150 - extension.Length - 1)] + "." + extension;
         return new ArchivoGuardado(nombreOriginal, extension, archivo.Length, relativa);
@@ -55,7 +66,34 @@ public class AlmacenArchivos : IAlmacenArchivos
     public Stream? Abrir(string rutaRelativa)
     {
         var fisica = ResolverRuta(rutaRelativa);
-        return File.Exists(fisica) ? File.OpenRead(fisica) : null;
+        try { return File.OpenRead(fisica); }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+    }
+
+    private static bool CoincideFormato(IFormFile archivo, string extension)
+    {
+        using var entrada = archivo.OpenReadStream();
+        if (extension == "docx")
+        {
+            try
+            {
+                using var zip = new ZipArchive(entrada, ZipArchiveMode.Read);
+                return zip.GetEntry("[Content_Types].xml") is { Length: > 0 }
+                    && zip.GetEntry("word/document.xml") is { Length: > 0 };
+            }
+            catch (InvalidDataException) { return false; }
+        }
+
+        Span<byte> buffer = stackalloc byte[8];
+        var cabecera = buffer[..entrada.ReadAtLeast(buffer, buffer.Length, false)];
+        return extension switch
+        {
+            "pdf" => cabecera.StartsWith("%PDF-"u8),
+            "jpg" or "jpeg" => cabecera.StartsWith(new byte[] { 0xff, 0xd8, 0xff }),
+            "png" => cabecera.SequenceEqual(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a }),
+            _ => false
+        };
     }
 
     public void EliminarSiExiste(string rutaRelativa)
@@ -65,7 +103,7 @@ public class AlmacenArchivos : IAlmacenArchivos
             var fisica = ResolverRuta(rutaRelativa);
             if (File.Exists(fisica)) File.Delete(fisica);
         }
-        catch (IOException) { /* limpieza de mejor esfuerzo */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* limpieza de mejor esfuerzo */ }
     }
 
     private string ResolverRuta(string relativa)

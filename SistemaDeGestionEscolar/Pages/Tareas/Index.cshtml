@@ -55,14 +55,21 @@
                     }
                 </div>
             </div>
-            @if (t.PuedeModificar)
+            @if (t.PuedeModificar || (t.EsCalificada && t.Estado is "Publicada" or "Cerrada"))
             {
                 <div class="tarea-acciones">
-                    <a class="btn btn-outline-primary btn-sm" asp-page="Editar" asp-route-id="@t.IdTarea">Editar</a>
-                    <form method="post" asp-page-handler="Anular" asp-route-idTarea="@t.IdTarea" asp-route-IdAsignacion="@Model.IdAsignacion"
-                          onsubmit="return confirm('¿Anular esta tarea? Se avisará a los estudiantes del curso.');">
-                        <button type="submit" class="btn btn-outline-danger btn-sm">Anular</button>
-                    </form>
+                    @if (t.EsCalificada && t.Estado is "Publicada" or "Cerrada")
+                    {
+                        <a class="btn btn-outline-primary btn-sm" asp-page="Calificar" asp-route-IdTarea="@t.IdTarea">Calificar</a>
+                    }
+                    @if (t.PuedeModificar)
+                    {
+                        <a class="btn btn-outline-primary btn-sm" asp-page="Editar" asp-route-id="@t.IdTarea">Editar</a>
+                        <form method="post" asp-page-handler="Anular" asp-route-idTarea="@t.IdTarea" asp-route-IdAsignacion="@Model.IdAsignacion"
+                              onsubmit="return confirm('¿Anular esta tarea? Se avisará a los estudiantes del curso.');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Anular</button>
+                        </form>
+                    }
                 </div>
             }
         </article>
