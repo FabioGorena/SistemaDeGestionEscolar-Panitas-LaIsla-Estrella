@@ -1,0 +1,81 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Secretaria.BoletaModel
+@{
+    Layout = "_LayoutAcademico";
+    ViewData["Title"] = "Boleta de calificaciones";
+    ViewData["Seccion"] = "Boletas de calificaciones";
+    ViewData["Gestion"] = Model.Boleta?.Gestion;
+}
+<partial name="_Mensajes" model="Model" />
+<form method="get" class="academico-panel academico-filtros mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5">
+        <label asp-for="Periodo" class="form-label">Periodo cerrado</label>
+        <select asp-for="Periodo" class="form-select" required>
+            <option value="">Seleccione</option>
+            @foreach (var opcion in Model.Periodos)
+            {
+                <option value="@opcion.Id">@opcion.Texto</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-auto"><button class="btn btn-outline-primary">Cargar estudiantes</button></div>
+  </div>
+</form>
+@if (Model.Estudiantes.Count > 0)
+{
+    <form method="get" class="academico-panel academico-filtros mb-4">
+      <div class="row g-3 align-items-end">
+        <input asp-for="Periodo" type="hidden" id="periodo-boleta" />
+        <div class="col-md-7">
+            <label asp-for="Inscripcion" class="form-label">Estudiante</label>
+            <select asp-for="Inscripcion" class="form-select" required>
+                <option value="">Seleccione</option>
+                @foreach (var opcion in Model.Estudiantes)
+                {
+                    <option value="@opcion.Id">@opcion.Texto</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-auto"><button class="btn btn-primary">Vista previa</button></div>
+      </div>
+    </form>
+}
+else if (Model.Periodo.HasValue && Model.MensajeError is null)
+{
+    <p class="alert alert-info">No hay estudiantes para el periodo seleccionado.</p>
+}
+@if (Model.Boleta is { } boleta)
+{
+    <section class="academico-panel">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+            <div>
+                <h2 class="h5 mb-1">@boleta.Estudiante</h2>
+                <p class="text-muted mb-0">@boleta.Grupo · @boleta.Periodo · Gestión @boleta.Gestion</p>
+            </div>
+            <span class="academico-estado" data-estado="Aprobado">Periodo cerrado</span>
+        </div>
+        <dl class="academico-resumen">
+            <div class="academico-detalle"><dt>Promedio general</dt><dd>@Formato.Nota(boleta.Promedio)</dd></div>
+            <div class="academico-detalle"><dt>Materias con nota</dt><dd>@boleta.Materias.Count</dd></div>
+            <div class="academico-detalle"><dt>Materias aprobadas</dt><dd>@boleta.Materias.Count(m => m.Estado == "Aprobado")</dd></div>
+        </dl>
+            <div class="academico-tabla"><div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Materia</th><th>Nota final</th><th>Estado</th><th>Faltas</th><th>Atrasos</th></tr></thead>
+                    <tbody>
+                    @foreach (var materia in boleta.Materias)
+                    {
+                        <tr><th scope="row">@materia.Materia</th><td>@Formato.Nota(materia.Nota)</td>
+                            <td><span class="academico-estado" data-estado="@materia.Estado">@materia.Estado</span></td><td>@materia.Faltas</td><td>@materia.Atrasos</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div></div>
+            <form method="post" asp-page-handler="Emitir" class="d-flex justify-content-end mt-3">
+                <input asp-for="Periodo" type="hidden" id="periodo-emision" />
+                <input asp-for="Inscripcion" type="hidden" id="inscripcion-emision" />
+                <button class="btn btn-primary">Emitir y descargar</button>
+            </form>
+    </section>
+}

@@ -1,0 +1,35 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Profesor.MisSolicitudesModel
+@{
+    ViewData["Title"] = "Mis solicitudes";
+}
+
+<partial name="_Mensajes" model="Model" />
+
+@if (Model.Solicitudes.Count == 0)
+{
+    <div class="alert alert-info">Todavía no envió solicitudes al Director. Aparecerán aquí cuando pida autorizar un cambio de nota, un registro tardío o una justificación.</div>
+}
+else
+{
+    <div class="card academico-lectura">
+        @foreach (var s in Model.Solicitudes)
+        {
+            <div class="solicitud-item">
+                <div class="solicitud-cabeza">
+                    <strong>@s.TipoTexto</strong>
+                    <span class="academico-estado" data-estado="@s.Estado">@s.Estado</span>
+                </div>
+                <div class="mt-1">@s.Detalle</div>
+                <div class="solicitud-meta">
+                    Enviada el @Formato.FechaHora(s.FechaSolicitud). Motivo: @s.Motivo
+                    @if (s.FechaRespuesta is { } fr) { <span> - Respuesta el @Formato.FechaHora(fr)@(s.Aprobador is null ? "" : " (" + s.Aprobador + ")")</span> }
+                </div>
+                @if (s.Estado == "Aprobada" && s.Tipo == "AsistenciaTardia")
+                {
+                    <a class="btn btn-primary btn-sm mt-2" asp-page="/Asistencia/Registrar">Ir a registrar la asistencia</a>
+                }
+            </div>
+        }
+    </div>
+}

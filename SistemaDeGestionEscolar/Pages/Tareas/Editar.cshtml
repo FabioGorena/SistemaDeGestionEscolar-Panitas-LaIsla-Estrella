@@ -1,0 +1,42 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Tareas.EditarModel
+@{
+    ViewData["Title"] = "Editar tarea";
+}
+
+<partial name="_Mensajes" model="Model" />
+
+@if (Model.Tarea is { PuedeModificar: true } t && Model.Asignacion is { } a)
+{
+    <div class="curso-elegido"><span class="text-muted">Curso y materia:</span> <strong>@a.Etiqueta</strong></div>
+    <form method="post" class="academico-panel formulario">
+        <div class="campo">
+            <label class="form-label" for="titulo">Título<span class="req">obligatorio</span></label>
+            <input class="form-control" id="titulo" name="Entrada.Titulo" maxlength="150" value="@Model.Entrada.Titulo" required />
+        </div>
+        <div class="campo">
+            <label class="form-label" for="descripcion">Descripción (opcional)</label>
+            <textarea class="form-control" id="descripcion" name="Entrada.Descripcion" rows="4" maxlength="1000">@Model.Entrada.Descripcion</textarea>
+        </div>
+        <div class="campo">
+            <label class="form-label" for="entrega">Fecha y hora de entrega<span class="req">obligatorio</span></label>
+            <input class="form-control" type="datetime-local" id="entrega" name="Entrada.FechaEntrega"
+                   value="@Model.Entrada.FechaEntrega?.ToString("yyyy-MM-ddTHH:mm")" required />
+        </div>
+        <div class="campo">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="calificada" name="Entrada.EsCalificada" value="true" checked="@Model.Entrada.EsCalificada" />
+                <input type="hidden" name="Entrada.EsCalificada" value="false" />
+                <label class="form-check-label" for="calificada">La tarea es calificada</label>
+            </div>
+        </div>
+        <div class="formulario-pie">
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            <a class="btn btn-outline-secondary" asp-page="Index" asp-route-IdAsignacion="@t.IdAsignacion">Cancelar</a>
+        </div>
+    </form>
+}
+else
+{
+    <a class="btn btn-outline-secondary" asp-page="Index">Volver a las tareas</a>
+}

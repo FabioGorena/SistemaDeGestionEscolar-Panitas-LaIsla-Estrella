@@ -1,0 +1,79 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Director.SolicitudesModel
+@{
+    Layout = "_LayoutAcademico";
+    ViewData["Title"] = "Gestión de solicitudes de autorización";
+    ViewData["Seccion"] = "Autorizaciones";
+    var solicitudes = Model.Pendientes.Concat(Model.Historial).ToList();
+    var seleccionada = solicitudes.FirstOrDefault(s => s.IdSolicitud == Model.Seleccion) ?? solicitudes.FirstOrDefault();
+}
+<partial name="_Mensajes" model="Model" />
+<dl class="academico-resumen">
+    <div class="academico-panel"><dt>Solicitudes pendientes</dt><dd>@Model.Totales.GetValueOrDefault("Pendiente")</dd></div>
+    <div class="academico-panel"><dt>Solicitudes aprobadas</dt><dd>@Model.Totales.GetValueOrDefault("Aprobada")</dd></div>
+    <div class="academico-panel"><dt>Solicitudes rechazadas</dt><dd>@Model.Totales.GetValueOrDefault("Rechazada")</dd></div>
+</dl>
+@if (seleccionada is not null)
+{
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <div class="academico-tabla">
+                <table class="table align-middle tabla-apilable">
+                    <thead><tr><th>Folio</th><th>Tipo y solicitante</th><th>Estado</th><th>Acción</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in solicitudes)
+                        {
+                            <tr class="@(item.IdSolicitud == seleccionada.IdSolicitud ? "fila-seleccionada" : null)">
+                                <th scope="row" class="text-nowrap">N.º @item.IdSolicitud</th>
+                                <td data-label=""><div>@item.TipoTexto<br /><small class="text-muted">@item.Solicitante</small></div></td>
+                                <td data-label="Estado"><span class="academico-estado" data-estado="@item.Estado">@item.Estado</span></td>
+                                <td data-label=""><a asp-route-seleccion="@item.IdSolicitud" class="text-nowrap">@(item.IdSolicitud == seleccionada.IdSolicitud ? "Viendo detalle" : "Ver detalle")</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-xl-5">
+            <section class="academico-panel">
+                <div class="d-flex justify-content-between gap-2 align-items-start border-bottom pb-2 mb-3">
+                    <div>
+                        <div class="small text-muted">N.º @seleccionada.IdSolicitud · @Formato.Fecha(seleccionada.FechaSolicitud)</div>
+                        <h2 class="h5 mt-1 mb-0">@seleccionada.TipoTexto</h2>
+                    </div>
+                    <span class="academico-estado" data-estado="@seleccionada.Estado">@seleccionada.Estado</span>
+                </div>
+                <dl class="academico-detalle">
+                    <dt>Solicitante</dt><dd>@seleccionada.Solicitante</dd>
+                    <dt>Detalle</dt><dd class="mb-0">@seleccionada.Detalle</dd>
+                </dl>
+                <h3 class="h6">Motivo del solicitante</h3>
+                <p class="academico-detalle">@seleccionada.Motivo</p>
+                @if (seleccionada.IdArchivo is int idArchivo)
+                {
+                    <p><a asp-page="/Asistencia/Justificar" asp-page-handler="Respaldo" asp-route-id="@idArchivo">Ver respaldo adjunto</a></p>
+                }
+                @if (seleccionada.Estado == "Pendiente")
+                {
+                    <form method="post" asp-page-handler="Resolver">
+                        <input type="hidden" name="idSolicitud" value="@seleccionada.IdSolicitud" />
+                        <label for="comentario" class="form-label">Observación (obligatoria si rechaza)</label>
+                        <textarea name="comentario" id="comentario" maxlength="250" rows="3" class="form-control mb-3">@Model.Comentario</textarea>
+                        <div class="acciones-resolver">
+                            <button name="decision" value="rechazar" class="btn btn-outline-danger">Rechazar</button>
+                            <button name="decision" value="aprobar" class="btn btn-primary">Aprobar</button>
+                        </div>
+                    </form>
+                }
+                else if (seleccionada.FechaRespuesta is { } respuesta)
+                {
+                    <p class="mb-0">Respondida el @Formato.FechaHora(respuesta) por @seleccionada.Aprobador.</p>
+                }
+            </section>
+        </div>
+    </div>
+}
+else
+{
+    <p class="alert alert-info">No hay solicitudes de autorización. Cuando un profesor envíe una, aparecerá aquí.</p>
+}

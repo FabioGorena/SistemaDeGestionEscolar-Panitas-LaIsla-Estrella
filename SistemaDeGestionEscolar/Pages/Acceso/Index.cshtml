@@ -1,0 +1,47 @@
+@page "/Acceso"
+@model SistemaDeGestionEscolar.Pages.Acceso.IndexModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Acceso";
+    ViewData["SinCabecera"] = true;
+    var orden = new[] { "Docente", "Director", "Secretario", "Secretaria" };
+    var grupos = Model.Usuarios.GroupBy(u => u.Rol)
+        .OrderBy(g => Array.IndexOf(orden, g.Key) is var i && i >= 0 ? i : orden.Length).ThenBy(g => g.Key).ToList();
+    string Iniciales(string nombre) => string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(n => n[0])).ToUpperInvariant();
+}
+
+<div class="acceso">
+    <section class="acceso-portada">
+        <div>
+            <div class="acceso-regla" aria-hidden="true"></div>
+            <h1>Sistema de Gestión Escolar</h1>
+            <p>Calificaciones, tareas y asistencia de la unidad educativa.</p>
+        </div>
+        <p class="acceso-nota">El módulo de seguridad está simulado: no se pide contraseña.</p>
+    </section>
+    <section class="acceso-lista" aria-labelledby="titulo-acceso">
+        <h2 id="titulo-acceso">¿Quién va a trabajar?</h2>
+        <p class="text-muted mb-4">Elija un usuario para entrar.</p>
+
+        <partial name="_Mensajes" model="Model" />
+
+        @foreach (var grupo in grupos)
+        {
+            <div class="grupo">
+                <h3 class="grupo-titulo">@grupo.Key</h3>
+                <div class="acceso-usuarios">
+                    @foreach (var u in grupo)
+                    {
+                        <form method="post">
+                            <input type="hidden" name="idUsuario" value="@u.IdUsuario" />
+                            <button type="submit" class="acceso-usuario">
+                                <span class="avatar" aria-hidden="true">@Iniciales(u.Nombre)</span>
+                                <span><strong>@u.Nombre</strong><small>@u.Rol - @u.NombreUsuario</small></span>
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+</div>

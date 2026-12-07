@@ -1,0 +1,73 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Tareas.AsignarModel
+@{
+    ViewData["Title"] = "Asignar tarea";
+}
+
+<partial name="_Mensajes" model="Model" />
+
+@if (Model.Seleccionada is null && !Model.SinAsignaciones)
+{
+    <p class="mb-3">Elija el curso y la materia donde publicará la tarea.</p>
+    <div class="opciones-curso">
+        @foreach (var a in Model.Asignaciones)
+        {
+            <a class="opcion-curso" asp-page="Asignar" asp-route-IdAsignacion="@a.IdAsignacionDocente">
+                <strong>@a.Materia</strong>
+                <span>@a.Grupo</span>
+            </a>
+        }
+    </div>
+}
+else if (Model.Seleccionada is { } sel)
+{
+    <div class="curso-elegido"><span class="text-muted">Curso y materia:</span> <strong>@sel.Etiqueta</strong>
+        <a class="small" asp-page="Asignar">Cambiar</a></div>
+
+    <form method="post" enctype="multipart/form-data" class="academico-panel formulario">
+        <input type="hidden" name="IdAsignacion" value="@sel.IdAsignacionDocente" />
+        <div class="campo">
+            <label class="form-label" for="titulo">Título<span class="req">obligatorio</span></label>
+            <input class="form-control" id="titulo" name="Entrada.Titulo" maxlength="150" value="@Model.Entrada.Titulo" required />
+        </div>
+        <div class="campo">
+            <label class="form-label" for="descripcion">Descripción (opcional)</label>
+            <textarea class="form-control" id="descripcion" name="Entrada.Descripcion" rows="4" maxlength="1000">@Model.Entrada.Descripcion</textarea>
+        </div>
+        <div class="campo">
+            <label class="form-label" for="entrega">Fecha y hora de entrega<span class="req">obligatorio</span></label>
+            <input class="form-control" type="datetime-local" id="entrega" name="Entrada.FechaEntrega"
+                   value="@Model.Entrada.FechaEntrega?.ToString("yyyy-MM-ddTHH:mm")" required />
+        </div>
+        <div class="campo">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="calificada" name="Entrada.EsCalificada" value="true" checked="@Model.Entrada.EsCalificada" />
+                <input type="hidden" name="Entrada.EsCalificada" value="false" />
+                <label class="form-check-label" for="calificada">La tarea es calificada</label>
+            </div>
+        </div>
+        <div class="campo">
+            <label class="form-label" for="adjunto">Archivo adjunto (opcional)</label>
+            <input class="form-control" type="file" id="adjunto" name="Adjunto" accept=".pdf,.docx,.jpg,.jpeg,.png" />
+            <div class="form-text">Formatos: PDF, DOCX, JPG, JPEG o PNG. Tamaño máximo: 10 MB.</div>
+        </div>
+
+        @{ var otras = Model.Asignaciones.Where(a => a.IdAsignacionDocente != sel.IdAsignacionDocente).ToList(); }
+        @if (otras.Count > 0)
+        {
+            <fieldset class="grupo-cursos">
+                <legend>Publicar también en otros cursos</legend>
+                <div class="form-text">Se crea una copia de la tarea por cada curso que marque.</div>
+                @foreach (var a in otras)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="otra_@a.IdAsignacionDocente" name="OtrasAsignaciones" value="@a.IdAsignacionDocente"
+                               checked="@Model.OtrasAsignaciones.Contains(a.IdAsignacionDocente)" />
+                        <label class="form-check-label" for="otra_@a.IdAsignacionDocente">@a.Etiqueta</label>
+                    </div>
+                }
+            </fieldset>
+        }
+        <div class="formulario-pie"><button type="submit" class="btn btn-primary">Publicar tarea</button></div>
+    </form>
+}

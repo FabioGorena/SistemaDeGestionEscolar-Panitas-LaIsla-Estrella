@@ -1,0 +1,248 @@
+@page
+@model SistemaDeGestionEscolar.Pages.Asistencia.RegistrarModel
+@inject IReloj Reloj
+@{
+    ViewData["Title"] = "Registrar asistencia";
+    var iso = (DateOnly f) => Formato.FechaIso(f);
+}
+
+<partial name="_Mensajes" model="Model" />
+
+@if (Model.Resultado is { } r)
+{
+    <div class="alert alert-success" role="status">
+        <strong>@(r.EraCorreccion ? "Corrección guardada." : "Asistencia registrada.")</strong>
+        @r.Clase.Etiqueta - @Formato.Fecha(r.Fecha):
+        @r.Presentes presente(s), @r.Faltas falta(s), @r.Atrasos atraso(s).
+    </div>
+    @if (r.Correcciones.Count > 0)
+    {
+        <div class="academico-panel mb-3">
+            <div class="fw-semibold">Cambios registrados en la auditoría</div>
+            <ul class="mb-0">@foreach (var c in r.Correcciones) { <li>@c</li> }</ul>
+        </div>
+    }
+    @if (r.Contadores.Count > 0)
+    {
+        <div class="card mb-3">
+            <div class="seccion-titulo">Acumulado del mes (sin justificar)<small>Límite: @r.MaxFaltasMes falta(s) y @r.MaxAtrasosMes atraso(s) por mes</small></div>
+            <ul class="list-group list-group-flush">
+                @foreach (var c in r.Contadores)
+                {
+                    <li class="list-group-item d-flex flex-wrap justify-content-between gap-2 @(c.SuperaLimite ? "list-group-item-danger" : "")">
+                        <span>@c.Nombre <span class="academico-estado" data-estado="@c.Estado">@c.Estado</span></span>
+                        <span>@c.Faltas falta(s), @c.Atrasos atraso(s)
+                            @if (c.SuperaLimite) { <strong> - superó el límite: se avisó a los responsables</strong> }</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+    @foreach (var aviso in r.Avisos) { <div class="alert alert-warning">@aviso</div> }
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" asp-page="Registrar" asp-route-Elegir="true">Registrar otra clase</a>
+        <a class="btn btn-outline-secondary" asp-page="Registrar" asp-route-IdBloque="@r.Clase.IdBloque" asp-route-Fecha="@iso(r.Fecha)">Ver o corregir esta asistencia</a>
+    </div>
+}
+else if (Model.Hoja is { } h)
+{
+    var enCurso = h.Fecha == Model.Hoy && TimeOnly.FromDateTime(Reloj.Ahora) >= h.Clase.HoraInicio && TimeOnly.FromDateTime(Reloj.Ahora) < h.Clase.HoraFin;
+    <section class="ficha-clase" aria-label="Datos de la clase">
+        <div class="ficha-cabeza">
+            <div>
+                <h2 class="ficha-materia">@h.Clase.Materia</h2>
+                <p class="ficha-curso">@h.Clase.Curso</p>
+            </div>
+            @if (enCurso) { <span class="marca-ahora">En curso</span> }
+        </div>
+        <dl class="ficha-datos">
+            <div><dt>Horario</dt><dd>@h.Clase.Horario</dd></div>
+            @if (h.Clase.Aula is not null) { <div><dt>Aula</dt><dd>@h.Clase.Aula</dd></div> }
+            <div><dt>Fecha</dt><dd>@Formato.Fecha(h.Fecha)</dd></div>
+        </dl>
+        <p class="ficha-nota">Tolerancia de ingreso: @h.ToleranciaMinutos minutos (informativa).</p>
+    </section>
+
+    @if (h.EsDiaAnterior && h.Existente is null)
+    {
+        <div class="alert alert-info">Registro de un día anterior autorizado por el Director.</div>
+    }
+    @if (h.Existente is { } ex)
+    {
+        <div class="alert alert-secondary">
+            Esta asistencia ya fue registrada por <strong>@ex.RegistradaPor</strong> el @Formato.FechaHora(ex.HoraRegistro).
+            @(h.PuedeEditar ? "Puede corregirla hoy; cada cambio de estado queda en la auditoría." : "Solo se puede corregir el mismo día en que se registró.")
+        </div>
+    }
+
+    @if (h.PuedeEditar)
+    {
+        var p0 = h.Alumnos.Count(a => a.Estado != "Falta" && a.Estado != "Atraso");
+        var f0 = h.Alumnos.Count(a => a.Estado == "Falta");
+        var a0 = h.Alumnos.Count(a => a.Estado == "Atraso");
+        var textoGuardar = h.Existente is null ? "Guardar asistencia" : "Guardar corrección";
+        <form method="post" asp-page-handler="Guardar" id="formAsistencia" class="formulario-asistencia">
+            <input type="hidden" name="IdBloque" value="@h.Clase.IdBloque" />
+            <input type="hidden" name="Fecha" value="@iso(h.Fecha)" />
+
+            <ol class="registro" aria-label="Lista de estudiantes">
+            @for (var i = 0; i < h.Alumnos.Count; i++)
+            {
+                var a = h.Alumnos[i];
+                var hora = a.Estado == "Atraso" ? (a.HoraLlegada ?? h.HoraPorDefecto) : h.HoraPorDefecto;
+                <li class="registro-fila" data-fila>
+                    <input type="hidden" name="Marcas[@i].IdInscripcion" value="@a.IdInscripcion" />
+                    <span class="registro-num" aria-hidden="true">@(i + 1)</span>
+                    <span class="registro-nombre">@(a.Nombre)@if (a.Justificado) { <span class="academico-estado" data-estado="Justificada">Justificado</span> }</span>
+                    <div class="sellos" role="group" aria-label="Asistencia de @a.Nombre">
+                        <input type="radio" class="sello-radio" name="Marcas[@i].Estado" id="e@(i)P" value="Presente" checked="@(a.Estado == "Presente")" />
+                        <label class="sello sello-p" for="e@(i)P" title="Presente"><span aria-hidden="true">P</span><span class="visually-hidden">Presente</span></label>
+                        <input type="radio" class="sello-radio" name="Marcas[@i].Estado" id="e@(i)F" value="Falta" checked="@(a.Estado == "Falta")" />
+                        <label class="sello sello-f" for="e@(i)F" title="Falta"><span aria-hidden="true">F</span><span class="visually-hidden">Falta</span></label>
+                        <input type="radio" class="sello-radio" name="Marcas[@i].Estado" id="e@(i)A" value="Atraso" checked="@(a.Estado == "Atraso")" />
+                        <label class="sello sello-a" for="e@(i)A" title="Atraso"><span aria-hidden="true">A</span><span class="visually-hidden">Atraso</span></label>
+                    </div>
+                    <div class="registro-hora" data-hora hidden>
+                        <label for="h@(i)">Hora de llegada</label>
+                        <input type="time" class="form-control form-control-sm" id="h@(i)" name="Marcas[@i].HoraLlegada" value="@Formato.Hora(hora)" />
+                    </div>
+                </li>
+            }
+            </ol>
+
+            <div class="barra-guardar">
+                <p class="barra-conteo" aria-live="polite">
+                    <span class="c-p"><span id="contP">@p0</span> <span id="txtP">@(p0 == 1 ? "presente" : "presentes")</span></span> ·
+                    <span class="c-f"><span id="contF">@f0</span> <span id="txtF">@(f0 == 1 ? "falta" : "faltas")</span></span> ·
+                    <span class="c-a"><span id="contA">@a0</span> <span id="txtA">@(a0 == 1 ? "atraso" : "atrasos")</span></span>
+                </p>
+                <div class="barra-acciones">
+                    <button type="button" class="btn btn-outline-secondary" id="todosPresentes">Todos presentes</button>
+                    <button type="submit" class="btn btn-primary">@textoGuardar</button>
+                </div>
+            </div>
+        </form>
+    }
+    else
+    {
+        <ol class="registro registro-lectura" aria-label="Asistencia registrada">
+            @{ var n = 0; }
+            @foreach (var a in h.Alumnos)
+            {
+                n++;
+                <li class="registro-fila">
+                    <span class="registro-num" aria-hidden="true">@n</span>
+                    <span class="registro-nombre">@a.Nombre</span>
+                    <span class="registro-estado">
+                        @if (a.Justificado) { <span class="academico-estado" data-estado="Justificada">Justificado</span> }
+                        <span class="academico-estado" data-estado="@a.Estado">@a.Estado@(a.HoraLlegada is { } hl ? " " + Formato.Hora(hl) : "")</span>
+                    </span>
+                </li>
+            }
+        </ol>
+    }
+    <a class="btn btn-link px-0" asp-page="Registrar" asp-route-Elegir="true">Volver a las clases</a>
+}
+else if (Model.Clases is { } c)
+{
+    <div class="row g-3">
+    <div class="col-xl-6">
+        <div class="card mb-3">
+            <h2 class="seccion-titulo">Clase en curso<small>Hora actual: @Formato.Hora(Model.HoraActual)</small></h2>
+            @if (c.EnCurso.Count == 0)
+            {
+                <div class="panel-vacio">No hay una clase en curso en este momento. Puede elegir una de las clases de hoy.</div>
+            }
+            else
+            {
+                <ul class="lista-clases">
+                @foreach (var k in c.EnCurso)
+                {
+                    <li><a asp-page="Registrar" asp-route-IdBloque="@k.IdBloque" asp-route-Fecha="@iso(Model.Hoy)">
+                        <strong>@k.Etiqueta</strong> <span><span class="marca-ahora me-2">En curso</span>@Formato.Hora(k.HoraInicio)-@Formato.Hora(k.HoraFin)</span>
+                    </a></li>
+                }
+                </ul>
+            }
+        </div>
+
+        <div class="card mb-3">
+            <h2 class="seccion-titulo">Clases de hoy, @Formato.Dias[Formato.DiaSemana(Model.Hoy)] @Formato.Fecha(Model.Hoy)</h2>
+            @if (c.DeHoy.Count == 0)
+            {
+                <div class="panel-vacio">No tiene clases programadas hoy.</div>
+            }
+            else
+            {
+                <ul class="lista-clases">
+                @foreach (var k in c.DeHoy)
+                {
+                    <li><a asp-page="Registrar" asp-route-IdBloque="@k.IdBloque" asp-route-Fecha="@iso(Model.Hoy)">
+                        <strong>@k.Etiqueta</strong> <span>@Formato.Hora(k.HoraInicio)-@Formato.Hora(k.HoraFin)</span>
+                    </a></li>
+                }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-6">
+    <div class="card mb-3">
+        <h2 class="seccion-titulo">Registrar un día anterior<small>Requiere autorización del Director</small></h2>
+        <div class="card-body">
+            <form method="post" asp-page-handler="Solicitar" class="formulario">
+                <div class="campo">
+                    <label class="form-label" for="tClase">Clase</label>
+                    <select class="form-select" id="tClase" name="TardioIdBloque" required>
+                        <option value="">Seleccione...</option>
+                        @foreach (var k in c.Todas)
+                        {
+                            <option value="@k.IdBloque" selected="@(k.IdBloque == Model.TardioIdBloque)">@k.Etiqueta (@k.Horario)</option>
+                        }
+                    </select>
+                </div>
+                <div class="campo">
+                    <label class="form-label" for="tFecha">Fecha de la clase</label>
+                    <input type="date" class="form-control" id="tFecha" name="TardioFecha" max="@iso(Model.Hoy.AddDays(-1))"
+                           value="@(Model.TardioFecha is { } tf ? iso(tf) : "")" required />
+                </div>
+                <div class="campo">
+                    <label class="form-label" for="tMotivo">Motivo del registro tardío<span class="req">obligatorio</span></label>
+                    <input class="form-control" id="tMotivo" name="TardioMotivo" maxlength="300" minlength="10" value="@Model.TardioMotivo" required />
+                </div>
+                <div class="formulario-pie"><button type="submit" class="btn btn-primary">Enviar solicitud al Director</button></div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Solicitudes.Count > 0)
+    {
+        <div class="card mb-3">
+            <h2 class="seccion-titulo">Mis solicitudes de registro tardío</h2>
+            @foreach (var s in Model.Solicitudes)
+            {
+                <div class="fila-solicitud">
+                    <div>
+                        <div><strong>@s.Clase</strong> - @Formato.Fecha(s.Fecha)</div>
+                        <div class="small text-muted">@s.Motivo</div>
+                    </div>
+                    <div>
+                        @if (s.PuedeRegistrar)
+                        {
+                            <a class="btn btn-primary btn-sm" asp-page="Registrar" asp-route-IdBloque="@s.IdBloque" asp-route-Fecha="@iso(s.Fecha)">Aprobada: registrar</a>
+                        }
+                        else if (s.Estado == "Aprobada") { <span class="academico-estado" data-estado="Neutro">Aprobada y usada</span> }
+                        else if (s.Estado == "Rechazada") { <span class="academico-estado" data-estado="Rechazada">Rechazada: el registro no puede realizarse</span> }
+                        else { <span class="academico-estado" data-estado="Pendiente">Pendiente</span> }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/asistencia.js" asp-append-version="true"></script>
+}

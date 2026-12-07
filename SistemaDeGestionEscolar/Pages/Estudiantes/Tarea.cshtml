@@ -1,0 +1,34 @@
+@page "{id:int}"
+@model SistemaDeGestionEscolar.Pages.Estudiantes.TareaModel
+@{
+    ViewData["Title"] = "Detalle de la tarea";
+}
+
+<a asp-page="Tareas" class="d-inline-block mb-3">Volver a tareas y horario</a>
+
+@if (Model.Detalle is { } detalle)
+{
+    <article class="academico-panel">
+        <h2 class="h4 text-break">@detalle.Tarea.Titulo</h2>
+        <p class="text-muted">@detalle.Tarea.Materia · Entrega @Formato.FechaHora(detalle.Tarea.Limite)</p>
+        <p>Estado de entrega · <strong>@Formato.EstadoEntrega(detalle.Tarea.EstadoEntrega)</strong></p>
+        @if (!string.IsNullOrEmpty(detalle.Descripcion))
+        {
+            <p class="text-break" style="white-space: pre-line">@detalle.Descripcion</p>
+        }
+        <h3 class="h6">Archivos adjuntos</h3>
+        @if (detalle.Adjuntos.Count == 0)
+        {
+            <p class="text-muted mb-0">Esta tarea no tiene adjuntos.</p>
+        }
+        else
+        {
+            <ul class="mb-0">
+                @foreach (var archivo in detalle.Adjuntos)
+                {
+                    <li><a class="text-break" asp-page-handler="Descargar" asp-route-id="@detalle.Tarea.Id" asp-route-archivo="@archivo.Id">@archivo.Nombre</a></li>
+                }
+            </ul>
+        }
+    </article>
+}
